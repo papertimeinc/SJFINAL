@@ -132,7 +132,7 @@ export default function CartUpdationPage() {
         </Button>
         <Button 
           className="flex-1 h-10 bg-highlight text-black hover:bg-highlight/90 font-black text-xs"
-          onClick={() => router.push('/billing/checkout')}
+          onClick={() => router.push('/billing/details')}
           disabled={cart.length === 0}
         >
           NEXT <ChevronRight className="ml-2 h-4 w-4" />

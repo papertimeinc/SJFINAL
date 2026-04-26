@@ -42,6 +42,7 @@ export type CartItem = {
   cgst: number;
   sgst: number;
   total: number;
+  roundOff: number;
 };
 
 export type Rates = {
@@ -55,6 +56,7 @@ type AppContextType = {
   updateLeadStatus: (id: string, status: LeadStatus, justification?: string) => void;
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
+  updateCartItem: (id: string, updates: Partial<CartItem>) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   rates: Rates;
@@ -131,7 +133,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addToCart = (item: CartItem) => {
-    setCart([...cart, item]);
+    setCart([...cart, { ...item, roundOff: 0 }]);
+  };
+
+  const updateCartItem = (id: string, updates: Partial<CartItem>) => {
+    setCart(cart.map(item => item.id === id ? { ...item, ...updates } : item));
   };
 
   const removeFromCart = (id: string) => {
@@ -149,6 +155,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updateLeadStatus,
       cart,
       addToCart,
+      updateCartItem,
       removeFromCart,
       clearCart,
       rates,
