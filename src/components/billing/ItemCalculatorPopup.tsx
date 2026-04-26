@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { useAppContext } from '@/lib/store/app-context';
-import { Gem, Calculator, Weight, Package, PenTool } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
+import { useAppContext, CartItem } from '@/lib/store/app-context';
+import { Gem, Weight, Package, PenTool } from 'lucide-react';
 
 type Props = {
   isOpen: boolean;
@@ -39,14 +39,7 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
   }, [selectedCategory, rates, mode]);
 
   const calculate = () => {
-    let subtotal = 0;
-    
-    if (mode === 'weight') {
-      subtotal = (baseRate * quantity) + makingCharges;
-    } else {
-      subtotal = (baseRate * quantity) + makingCharges;
-    }
-    
+    const subtotal = (baseRate * quantity) + makingCharges;
     const gstAmount = subtotal * 0.03;
     const cgst = gstAmount / 2;
     const sgst = gstAmount / 2;
@@ -58,22 +51,29 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
   const { subtotal, cgst, sgst, total } = calculate();
 
   const handleAdd = () => {
-    const itemData = {
+    const itemData: CartItem = {
       id: Math.random().toString(36).substr(2, 9),
       name: selectedItem,
       category: selectedCategory,
       quantity,
-      unit: mode === 'weight' ? 'grams' : 'pieces' as any,
+      unit: mode === 'weight' ? 'grams' : 'pieces',
       baseRate,
       discount1: 0,
       discount2: 0,
-      valueAddition: makingCharges,
+      valueAddition: 0, // In this initial popup it's still 0
+      gstType: 'Local',
       hsnCode: selectedCategory === 'Silver' ? '7114' : '7113',
       subtotal,
       cgst,
       sgst,
-      total
+      igst: 0,
+      utgst: 0,
+      total,
+      roundOff: 0
     };
+    // If it was Gold/Silver we used makingCharges as a fixed addition
+    // For simplicity in this initial add, we'll keep it as makingCharges added to subtotal
+    // but the Detailed View will use the more advanced VA %
     addToCart(itemData);
     onClose();
   };
@@ -128,7 +128,7 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Making / VA (₹)</Label>
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Making Charges (₹)</Label>
               <Input 
                 type="number" 
                 value={makingCharges || ''} 

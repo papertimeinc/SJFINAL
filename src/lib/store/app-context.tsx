@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState } from 'react';
@@ -27,6 +28,8 @@ export type Lead = {
   justification?: string;
 };
 
+export type GstType = 'Local' | 'Interstate' | 'Union';
+
 export type CartItem = {
   id: string;
   name: string;
@@ -34,13 +37,16 @@ export type CartItem = {
   quantity: number;
   unit: 'grams' | 'pieces';
   baseRate: number;
-  discount1: number;
-  discount2: number;
-  valueAddition: number;
+  discount1: number; // percentage
+  discount2: number; // percentage
+  valueAddition: number; // percentage
+  gstType: GstType;
   hsnCode: string;
   subtotal: number;
   cgst: number;
   sgst: number;
+  igst: number;
+  utgst: number;
   total: number;
   roundOff: number;
 };
