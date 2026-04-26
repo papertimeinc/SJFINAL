@@ -3,33 +3,30 @@
 import { useAppContext } from '@/lib/store/app-context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { UserPlus, Receipt, TrendingUp, Users, History, Gem } from 'lucide-react';
+import { UserPlus, Receipt, TrendingUp, Users, History, Gem, FileText } from 'lucide-react';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 export default function HomePage() {
   const { leads, cart } = useAppContext();
 
   const stats = [
-    { label: 'Active Leads', value: leads.length, icon: Users, color: 'text-blue-400' },
-    { label: 'Cart Items', value: cart.length, icon: ShoppingCartIcon, color: 'text-highlight' },
+    { label: 'Today Leads', value: leads.length, icon: Users, color: 'text-blue-400' },
+    { label: 'Conversions', value: leads.filter(l => l.status === 'Won').length, icon: FileText, color: 'text-green-400' },
   ];
 
-  function ShoppingCartIcon(props: any) {
-    return <Receipt {...props} />;
-  }
-
   const actions = [
-    { label: 'Create Lead', icon: UserPlus, href: '/leads/new', desc: 'Add new visitor' },
-    { label: 'Point of Sale', icon: Gem, href: '/billing', desc: 'Process a sale' },
+    { label: 'New Lead Entry', icon: UserPlus, href: '/leads/new', desc: 'Add visitor details' },
+    { label: 'Daily Leads Report', icon: FileText, href: '/leads', desc: 'View All/Won/Lost' },
+    { label: 'Quick Point of Sale', icon: Gem, href: '/billing', desc: 'Process a sale' },
     { label: 'Live Rates', icon: TrendingUp, href: '/rates', desc: 'Update prices' },
-    { label: 'Sales History', icon: History, href: '/history', desc: 'View past bills' },
   ];
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">GemFlow ERP</h1>
-        <p className="text-muted-foreground">Jewelry Shop Management & POS</p>
+        <h1 className="text-3xl font-bold tracking-tight text-highlight">Subhash Jewellers</h1>
+        <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Digital ERP Dashboard</p>
       </header>
 
       <div className="grid grid-cols-2 gap-4">
@@ -45,7 +42,7 @@ export default function HomePage() {
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold px-1">Quick Actions</h2>
+        <h2 className="text-lg font-semibold px-1">Operations</h2>
         <div className="grid grid-cols-1 gap-3">
           {actions.map((action) => (
             <Link key={action.label} href={action.href}>
@@ -64,7 +61,7 @@ export default function HomePage() {
       </div>
 
       <div className="pt-4 border-t border-border/50">
-        <h2 className="text-lg font-semibold px-1 mb-4">Recent Leads</h2>
+        <h2 className="text-lg font-semibold px-1 mb-4">Latest Inquiries</h2>
         {leads.length === 0 ? (
           <div className="text-center py-8 bg-card/50 rounded-xl border border-dashed">
             <p className="text-sm text-muted-foreground">No leads recorded today</p>
@@ -74,13 +71,23 @@ export default function HomePage() {
             {leads.slice(0, 3).map((lead) => (
               <Card key={lead.id} className="glass-card">
                 <CardContent className="p-4 flex justify-between items-center">
-                  <div>
-                    <div className="font-bold">{lead.customerName}</div>
-                    <div className="text-xs text-muted-foreground">{lead.need} • {lead.leadNumber}</div>
+                  <div className="flex-1 pr-4">
+                    <div className="font-bold flex items-center gap-2">
+                      {lead.customerName}
+                      <span className={cn(
+                        "text-[8px] px-1.5 py-0.5 rounded-full font-black uppercase",
+                        lead.status === 'Won' ? "bg-green-500/20 text-green-400" :
+                        lead.status === 'Lost' ? "bg-red-500/20 text-red-400" :
+                        "bg-slate-500/20 text-slate-400"
+                      )}>
+                        {lead.status}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground">{lead.need} • {lead.leadNumber}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs font-medium text-accent">{lead.time}</div>
-                    <div className="text-[10px] text-muted-foreground uppercase">{lead.date}</div>
+                    <div className="text-xs font-bold text-highlight">₹{lead.amount.toLocaleString()}</div>
+                    <div className="text-[10px] text-muted-foreground uppercase">{lead.time}</div>
                   </div>
                 </CardContent>
               </Card>

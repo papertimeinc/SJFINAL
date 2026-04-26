@@ -1,113 +1,214 @@
 "use client";
 
 import { useState } from 'react';
-import { useAppContext } from '@/lib/store/app-context';
+import { useAppContext, Lead, LeadStatus } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Plus, Search, Phone, User, Calendar } from 'lucide-react';
+import { Plus, Download, FileSpreadsheet, FileText, Info } from 'lucide-react';
 import Link from 'next/link';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function LeadsPage() {
-  const { leads, updateLeadStatus } = useAppContext();
-  const [activeTab, setActiveTab] = useState('All');
+  const { leads } = useAppContext();
+  const [activeTab, setActiveTab] = useState<LeadStatus | 'All'>('All');
+  const [selectedLeadForJustification, setSelectedLeadForJustification] = useState<Lead | null>(null);
+  const [exportMode, setExportMode] = useState(false);
 
   const filteredLeads = leads.filter(l => activeTab === 'All' ? true : l.status === activeTab);
 
+  const handleExport = (type: 'pdf' | 'excel') => {
+    setExportMode(true);
+    setTimeout(() => {
+      window.print();
+      setExportMode(false);
+    }, 500);
+  };
+
+  const statusColors = {
+    Won: 'bg-green-500/20 text-green-600 dark:text-green-400 border-green-500/30',
+    Lost: 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30',
+    Pending: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
+  };
+
+  const statusStrips = {
+    Won: 'bg-green-500',
+    Lost: 'bg-red-500',
+    Pending: 'bg-slate-500',
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-2xl font-bold">Leads</h1>
-          <p className="text-xs text-muted-foreground">Customer inquiries & visits</p>
+    <div className={cn("space-y-6 pb-20", exportMode && "pb-0")}>
+      {!exportMode && (
+        <div className="flex justify-between items-end">
+          <div>
+            <h1 className="text-2xl font-bold">Subhash Jewellers</h1>
+            <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Daily Leads Report</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon" onClick={() => handleExport('excel')} className="rounded-full">
+              <FileSpreadsheet className="h-4 w-4" />
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => handleExport('pdf')} className="rounded-full">
+              <FileText className="h-4 w-4" />
+            </Button>
+            <Link href="/leads/new">
+              <Button size="icon" className="rounded-full h-12 w-12 shadow-lg shadow-primary/40">
+                <Plus className="h-6 w-6" />
+              </Button>
+            </Link>
+          </div>
         </div>
-        <Link href="/leads/new">
-          <Button size="icon" className="rounded-full h-12 w-12 shadow-lg shadow-primary/40">
-            <Plus className="h-6 w-6" />
-          </Button>
-        </Link>
+      )}
+
+      {exportMode && (
+        <div className="text-center border-b pb-4 mb-6">
+          <h1 className="text-2xl font-bold">Subhash Jewellers - Daily Leads Report</h1>
+          <p className="text-sm text-muted-foreground">Generated on {new Date().toLocaleString()}</p>
+        </div>
+      )}
+
+      {!exportMode && (
+        <Tabs defaultValue="All" onValueChange={(v) => setActiveTab(v as any)}>
+          <TabsList className="w-full grid grid-cols-3 glass-card p-1">
+            <TabsTrigger value="All">All</TabsTrigger>
+            <TabsTrigger value="Won">Won</TabsTrigger>
+            <TabsTrigger value="Lost">Lost</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+
+      <div className="space-y-4">
+        {filteredLeads.length === 0 ? (
+          <div className="text-center py-20 text-muted-foreground">
+            No {activeTab.toLowerCase()} leads found
+          </div>
+        ) : (
+          filteredLeads.map((lead) => (
+            <Card key={lead.id} className="glass-card overflow-hidden border-none shadow-md">
+              <div className={cn("h-8 flex items-center justify-between px-3 text-[10px] font-bold text-white", statusStrips[lead.status])}>
+                <div className="flex gap-3">
+                  <span>{lead.date}</span>
+                  <span>{lead.time}</span>
+                  <span>{lead.leadNumber}</span>
+                </div>
+                <span className="uppercase">{lead.status}</span>
+              </div>
+              <CardContent className="p-3">
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Left Column */}
+                  <div className="space-y-1.5 border-r border-border/50 pr-4">
+                    <DetailItem label="Need" value={lead.need} highlight />
+                    <DetailItem label="Name" value={lead.customerName} />
+                    <DetailItem label="Mobile" value={lead.mobile} />
+                    <DetailItem label="Qty" value={lead.quantity.toString()} />
+                    <DetailItem label="Amount" value={`₹${lead.amount.toLocaleString()}`} />
+                    <DetailItem label="Cashier" value={lead.cashier} />
+                  </div>
+
+                  {/* Right Column */}
+                  <div className="space-y-1.5 pl-2">
+                    <StaffItem 
+                      label="Receptionist" 
+                      value={lead.assignedStaff.receptionist} 
+                      clickable={lead.status === 'Lost' && !exportMode}
+                      onClick={() => setSelectedLeadForJustification(lead)}
+                    />
+                    <StaffItem 
+                      label="Consultant" 
+                      value={lead.assignedStaff.consultant} 
+                      clickable={lead.status === 'Lost' && !exportMode}
+                      onClick={() => setSelectedLeadForJustification(lead)}
+                    />
+                    <StaffItem 
+                      label="Sr Salesman" 
+                      value={lead.assignedStaff.srSalesman} 
+                      clickable={lead.status === 'Lost' && !exportMode}
+                      onClick={() => setSelectedLeadForJustification(lead)}
+                    />
+                    <StaffItem 
+                      label="Jr Salesman" 
+                      value={lead.assignedStaff.jrSalesman} 
+                      clickable={lead.status === 'Lost' && !exportMode}
+                      onClick={() => setSelectedLeadForJustification(lead)}
+                    />
+                    <StaffItem 
+                      label="RM" 
+                      value={lead.assignedStaff.relationshipManager} 
+                      clickable={lead.status === 'Lost' && !exportMode}
+                      onClick={() => setSelectedLeadForJustification(lead)}
+                    />
+                    <StaffItem 
+                      label="Other" 
+                      value={lead.assignedStaff.other} 
+                      clickable={lead.status === 'Lost' && !exportMode}
+                      onClick={() => setSelectedLeadForJustification(lead)}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
       </div>
 
-      <Tabs defaultValue="All" onValueChange={setActiveTab}>
-        <TabsList className="w-full grid grid-cols-3 glass-card p-1">
-          <TabsTrigger value="All">All</TabsTrigger>
-          <TabsTrigger value="Won">Won</TabsTrigger>
-          <TabsTrigger value="Lost">Lost</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={activeTab} className="mt-6 space-y-4">
-          {filteredLeads.length === 0 ? (
-            <div className="text-center py-20 text-muted-foreground">
-              No {activeTab.toLowerCase()} leads found
+      <Dialog open={!!selectedLeadForJustification} onOpenChange={() => setSelectedLeadForJustification(null)}>
+        <DialogContent className="glass-card max-w-[90%] rounded-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Info className="h-5 w-5 text-red-400" />
+              Loss Justification
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="text-xs uppercase font-bold text-muted-foreground mb-2">Lead Detail</div>
+            <div className="bg-secondary/30 p-3 rounded-lg text-sm mb-4">
+              <p><strong>Customer:</strong> {selectedLeadForJustification?.customerName}</p>
+              <p><strong>Requirement:</strong> {selectedLeadForJustification?.need}</p>
             </div>
-          ) : (
-            filteredLeads.map((lead) => (
-              <Card key={lead.id} className="glass-card overflow-hidden">
-                <CardContent className="p-0">
-                  <div className="p-4 space-y-3">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <div className="text-[10px] uppercase font-bold text-muted-foreground mb-1">
-                          {lead.leadNumber} • {lead.date} {lead.time}
-                        </div>
-                        <h3 className="text-lg font-bold flex items-center gap-2">
-                          <User className="h-4 w-4 text-accent" />
-                          {lead.customerName}
-                        </h3>
-                      </div>
-                      <Badge className={cn(
-                        "uppercase text-[10px]",
-                        lead.status === 'Won' ? "bg-green-500/20 text-green-400 border-green-500/30" :
-                        lead.status === 'Lost' ? "bg-red-500/20 text-red-400 border-red-500/30" :
-                        "bg-primary/20 text-primary-foreground border-primary/30"
-                      )}>
-                        {lead.status}
-                      </Badge>
-                    </div>
+            <div className="text-xs uppercase font-bold text-muted-foreground mb-2">Reason for Loss</div>
+            <div className="p-4 border border-red-500/20 bg-red-500/5 rounded-lg text-sm italic">
+              {selectedLeadForJustification?.justification || "No justification provided yet."}
+            </div>
+          </div>
+          <Button onClick={() => setSelectedLeadForJustification(null)} className="w-full">Close</Button>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
 
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Phone className="h-3 w-3" />
-                        {lead.mobile}
-                      </div>
-                      <div className="flex items-center gap-2 font-medium text-highlight">
-                        <Calendar className="h-3 w-3" />
-                        {lead.need}
-                      </div>
-                    </div>
+function DetailItem({ label, value, highlight = false }: { label: string, value: string, highlight?: boolean }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">{label}</span>
+      <span className={cn("text-xs font-medium truncate", highlight && "text-highlight font-bold")}>{value}</span>
+    </div>
+  );
+}
 
-                    {lead.assignedStaff.jrSalesman && (
-                      <div className="pt-2 border-t border-border/50">
-                        <span className="text-[10px] uppercase text-muted-foreground block mb-1">Assigned Staff</span>
-                        <div className="text-xs">{lead.assignedStaff.jrSalesman} (Sales)</div>
-                      </div>
-                    )}
-                  </div>
-                  
-                  <div className="flex border-t border-border/50">
-                    <Button 
-                      variant="ghost" 
-                      className="flex-1 rounded-none border-r border-border/50 text-xs text-green-400 hover:bg-green-500/10"
-                      onClick={() => updateLeadStatus(lead.id, 'Won')}
-                    >
-                      Mark Won
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      className="flex-1 rounded-none text-xs text-red-400 hover:bg-red-500/10"
-                      onClick={() => updateLeadStatus(lead.id, 'Lost')}
-                    >
-                      Mark Lost
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </TabsContent>
-      </Tabs>
+function StaffItem({ label, value, clickable, onClick }: { label: string, value: string, clickable?: boolean, onClick?: () => void }) {
+  return (
+    <div 
+      className={cn(
+        "flex flex-col",
+        clickable && "cursor-pointer hover:bg-white/5 rounded px-1 transition-colors"
+      )}
+      onClick={clickable ? onClick : undefined}
+    >
+      <span className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">{label}</span>
+      <span className={cn(
+        "text-xs truncate",
+        clickable ? "text-red-400 underline underline-offset-2 decoration-dotted" : "font-medium"
+      )}>
+        {value}
+      </span>
     </div>
   );
 }

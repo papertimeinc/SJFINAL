@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
+
+export type LeadStatus = 'Won' | 'Lost' | 'Pending';
 
 export type Lead = {
   id: string;
@@ -10,14 +12,19 @@ export type Lead = {
   customerName: string;
   mobile: string;
   need: string;
+  quantity: number;
+  amount: number;
+  cashier: string;
   assignedStaff: {
-    receptionist?: string;
-    consultant?: string;
-    srSalesman?: string;
-    jrSalesman?: string;
-    relationshipManager?: string;
+    receptionist: string;
+    consultant: string;
+    srSalesman: string;
+    jrSalesman: string;
+    relationshipManager: string;
+    other: string;
   };
-  status: 'All' | 'Won' | 'Lost';
+  status: LeadStatus;
+  justification?: string;
 };
 
 export type CartItem = {
@@ -45,24 +52,67 @@ export type Rates = {
 type AppContextType = {
   leads: Lead[];
   addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => void;
-  updateLeadStatus: (id: string, status: Lead['status']) => void;
+  updateLeadStatus: (id: string, status: LeadStatus, justification?: string) => void;
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   rates: Rates;
   updateRates: (rates: Rates) => void;
-  currentLead: Lead | null;
-  setCurrentLead: (lead: Lead | null) => void;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+const INITIAL_LEADS: Lead[] = [
+  {
+    id: '1',
+    leadNumber: 'L-0001',
+    date: '10/24/2023',
+    time: '10:30 AM',
+    customerName: 'Rajesh Kumar',
+    mobile: '9876543210',
+    need: 'Gold Wedding Ring',
+    quantity: 1,
+    amount: 45000,
+    cashier: 'Anita',
+    assignedStaff: {
+      receptionist: 'Meera',
+      consultant: 'Amit',
+      srSalesman: 'Suresh',
+      jrSalesman: 'Rahul',
+      relationshipManager: 'Priya',
+      other: 'None'
+    },
+    status: 'Won'
+  },
+  {
+    id: '2',
+    leadNumber: 'L-0002',
+    date: '10/24/2023',
+    time: '11:15 AM',
+    customerName: 'Suman Devi',
+    mobile: '9988776655',
+    need: 'Silver Anklets',
+    quantity: 2,
+    amount: 12000,
+    cashier: 'Anita',
+    assignedStaff: {
+      receptionist: 'Anjali',
+      consultant: 'Sanjay',
+      srSalesman: 'Vikram',
+      jrSalesman: 'Sameer',
+      relationshipManager: 'Nisha',
+      other: 'None'
+    },
+    status: 'Lost',
+    justification: 'Price too high compared to local competitor.'
+  }
+];
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [leads, setLeads] = useState<Lead[]>([]);
+  const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [rates, setRates] = useState<Rates>({ gold: 7500, silver: 92 });
-  const [currentLead, setCurrentLead] = useState<Lead | null>(null);
 
   const addLead = (leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
     const now = new Date();
@@ -72,13 +122,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       leadNumber: `L-${(leads.length + 1).toString().padStart(4, '0')}`,
       date: now.toLocaleDateString(),
       time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      status: 'All',
     };
     setLeads([newLead, ...leads]);
   };
 
-  const updateLeadStatus = (id: string, status: Lead['status']) => {
-    setLeads(leads.map(l => l.id === id ? { ...l, status } : l));
+  const updateLeadStatus = (id: string, status: LeadStatus, justification?: string) => {
+    setLeads(leads.map(l => l.id === id ? { ...l, status, justification: justification || l.justification } : l));
   };
 
   const addToCart = (item: CartItem) => {
@@ -103,9 +152,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeFromCart,
       clearCart,
       rates,
-      updateRates,
-      currentLead,
-      setCurrentLead
+      updateRates
     }}>
       {children}
     </AppContext.Provider>
