@@ -3,22 +3,24 @@
 import { useState } from 'react';
 import { useAppContext } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { ShoppingCart, Trash2, ArrowRight, Package, Calculator as CalcIcon } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Trash2, ChevronLeft, ChevronRight, Package, ShoppingCart } from 'lucide-react';
 import { ItemCalculatorPopup } from '@/components/billing/ItemCalculatorPopup';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 const inventory = {
-  Gold: ['Ring', 'Chain', 'Necklace', 'Bangles', 'Bracelet', 'Pendant'],
-  Silver: ['Ankle Bracelet', 'Ring', 'Chain', 'Coin', 'Spoon', 'Idol'],
+  Favourite: ['Ring', 'Chain', 'Necklace'],
+  Gold: ['Ring', 'Chain', 'Necklace', 'Bangles', 'Bracelet', 'Pendant', 'Bali', 'Tops'],
+  Silver: ['Payal', 'Bichiya', 'Ring', 'Chain', 'Coin', 'Idol'],
   Artificial: ['Tops', 'Necklace Set', 'Ring', 'Bangles'],
+  MMTC: ['Gold Coin', 'Silver Coin'],
   Others: ['Repair', 'Polishing', 'Custom Order'],
 };
 
-export default function BillingPage() {
-  const { cart, removeFromCart, clearCart } = useAppContext();
+export default function CartUpdationPage() {
+  const router = useRouter();
+  const { cart, removeFromCart } = useAppContext();
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof inventory>('Gold');
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
@@ -31,107 +33,111 @@ export default function BillingPage() {
   const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
 
   return (
-    <div className="space-y-6 pb-24">
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-2xl font-bold">Billing</h1>
-          <p className="text-xs text-muted-foreground">Select items & calculate</p>
+    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden safe-bottom">
+      {/* Top 60%: Cart Table */}
+      <div className="h-[60%] flex flex-col border-b border-border bg-card/20">
+        <div className="px-4 py-2 flex justify-between items-center border-b border-border/50">
+          <div className="flex items-center gap-2">
+            <ShoppingCart className="h-4 w-4 text-accent" />
+            <span className="text-xs font-black uppercase tracking-tighter">Current Cart</span>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase mr-2">Total:</span>
+            <span className="text-lg font-black text-highlight">₹{Math.round(totalAmount).toLocaleString()}</span>
+          </div>
         </div>
-        <div className="text-right">
-          <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Bill</div>
-          <div className="text-xl font-black text-highlight">₹{Math.round(totalAmount).toLocaleString()}</div>
+        
+        <div className="flex-1 overflow-auto">
+          <Table>
+            <TableHeader className="bg-muted/50 sticky top-0 z-10">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-8 px-2 text-[10px] font-black uppercase">SN</TableHead>
+                <TableHead className="px-2 text-[10px] font-black uppercase">Item</TableHead>
+                <TableHead className="px-2 text-[10px] font-black uppercase text-center">Qty</TableHead>
+                <TableHead className="px-2 text-[10px] font-black uppercase text-right">Rate</TableHead>
+                <TableHead className="px-2 text-[10px] font-black uppercase text-right">GST</TableHead>
+                <TableHead className="px-2 text-[10px] font-black uppercase text-right">Amount</TableHead>
+                <TableHead className="w-8 px-2"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {cart.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-32 text-center text-xs text-muted-foreground italic">
+                    No items selected
+                  </TableCell>
+                </TableRow>
+              ) : (
+                cart.map((item, index) => (
+                  <TableRow key={item.id} className="text-xs border-b border-border/30">
+                    <TableCell className="px-2 py-3 font-mono text-muted-foreground">{index + 1}</TableCell>
+                    <TableCell className="px-2 py-3 font-bold truncate max-w-[80px]">{item.name}</TableCell>
+                    <TableCell className="px-2 py-3 text-center">{item.quantity}{item.unit === 'grams' ? 'g' : 'p'}</TableCell>
+                    <TableCell className="px-2 py-3 text-right font-mono">₹{item.baseRate}</TableCell>
+                    <TableCell className="px-2 py-3 text-right font-mono text-[10px]">₹{Math.round(item.cgst + item.sgst)}</TableCell>
+                    <TableCell className="px-2 py-3 text-right font-bold text-accent">₹{Math.round(item.total).toLocaleString()}</TableCell>
+                    <TableCell className="px-2 py-3 text-right">
+                      <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id)} className="h-6 w-6 text-destructive">
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
       </div>
 
-      <div className="space-y-4">
-        <h2 className="text-sm uppercase font-bold text-muted-foreground">Category Selection</h2>
-        <div className="grid grid-cols-2 gap-2">
+      {/* Bottom 40%: Selection Panel */}
+      <div className="h-[40%] flex overflow-hidden">
+        {/* Left: Categories (30%) */}
+        <div className="w-[35%] border-r border-border bg-zinc-900/50 flex flex-col overflow-y-auto no-scrollbar">
           {(Object.keys(inventory) as Array<keyof typeof inventory>).map((cat) => (
-            <Button
+            <button
               key={cat}
-              variant={selectedCategory === cat ? 'default' : 'secondary'}
-              className={selectedCategory === cat ? 'bg-primary' : 'glass-card'}
               onClick={() => setSelectedCategory(cat)}
+              className={cn(
+                "py-4 px-3 text-[10px] font-black uppercase tracking-wider text-left border-b border-border/30 transition-colors",
+                selectedCategory === cat 
+                  ? "bg-primary text-white" 
+                  : "bg-transparent text-muted-foreground active:bg-white/5"
+              )}
             >
               {cat}
-            </Button>
+            </button>
           ))}
         </div>
-      </div>
 
-      <div className="space-y-4">
-        <h2 className="text-sm uppercase font-bold text-muted-foreground">Available Items</h2>
-        <div className="grid grid-cols-2 gap-3">
+        {/* Right: Subcategories (70%) */}
+        <div className="flex-1 p-2 grid grid-cols-2 gap-2 overflow-y-auto content-start">
           {inventory[selectedCategory].map((item) => (
-            <Card 
-              key={item} 
-              className="glass-card active:scale-95 transition-transform cursor-pointer"
+            <Button
+              key={item}
+              variant="outline"
+              className="h-14 flex flex-col gap-1 glass-card border-border/50 hover:border-accent/50"
               onClick={() => handleItemSelect(item)}
             >
-              <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-2">
-                <div className="p-3 rounded-full bg-primary/10">
-                  <Package className="h-5 w-5 text-accent" />
-                </div>
-                <span className="font-bold text-sm">{item}</span>
-              </CardContent>
-            </Card>
+              <Package className="h-3 w-3 text-accent" />
+              <span className="text-[10px] font-bold uppercase">{item}</span>
+            </Button>
           ))}
         </div>
       </div>
 
-      {cart.length > 0 && (
-        <div className="pt-6 border-t border-border/50">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-sm uppercase font-bold text-muted-foreground flex items-center gap-2">
-              <ShoppingCart className="h-4 w-4" /> Current Cart
-            </h2>
-            <Button variant="ghost" size="sm" onClick={clearCart} className="text-red-400 text-xs">
-              Clear All
-            </Button>
-          </div>
-          
-          <div className="space-y-3">
-            {cart.map((item) => (
-              <Card key={item.id} className="glass-card">
-                <CardContent className="p-4 flex justify-between items-center">
-                  <div className="space-y-1">
-                    <div className="font-bold flex items-center gap-2">
-                      {item.name}
-                      <Badge variant="outline" className="text-[8px] uppercase">{item.category}</Badge>
-                    </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {item.quantity}{item.unit === 'grams' ? 'g' : ' pcs'} @ ₹{item.baseRate}/unit
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <div className="text-sm font-bold">₹{Math.round(item.total).toLocaleString()}</div>
-                      <div className="text-[8px] text-muted-foreground uppercase">Inc. GST</div>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id)} className="h-8 w-8 text-muted-foreground">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {cart.length > 0 && (
-        <div className="fixed bottom-20 left-4 right-4 z-40">
-          <Link href="/billing/checkout">
-            <Button className="w-full h-14 rounded-full bg-highlight text-black hover:bg-highlight/90 shadow-2xl shadow-highlight/20 text-lg font-black tracking-tight flex items-center justify-between px-8">
-              <span>PROCEED TO PAYMENT</span>
-              <div className="flex items-center gap-2">
-                <span>₹{Math.round(totalAmount).toLocaleString()}</span>
-                <ArrowRight className="h-5 w-5" />
-              </div>
-            </Button>
-          </Link>
-        </div>
-      )}
+      {/* Footer */}
+      <footer className="h-14 bg-card border-t border-border flex items-center px-4 gap-3 z-50">
+        <Button variant="outline" className="flex-1 h-10 text-xs font-bold" onClick={() => router.push('/')}>
+          <ChevronLeft className="mr-2 h-4 w-4" /> BACK
+        </Button>
+        <Button 
+          className="flex-1 h-10 bg-highlight text-black hover:bg-highlight/90 font-black text-xs"
+          onClick={() => router.push('/billing/checkout')}
+          disabled={cart.length === 0}
+        >
+          NEXT <ChevronRight className="ml-2 h-4 w-4" />
+        </Button>
+      </footer>
 
       {selectedItem && (
         <ItemCalculatorPopup

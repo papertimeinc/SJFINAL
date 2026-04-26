@@ -5,10 +5,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useAppContext } from '@/lib/store/app-context';
-import { Gem, Calculator, Sparkles } from 'lucide-react';
-import { generateCustomJewelryPriceSuggestion } from '@/ai/flows/generate-custom-jewelry-price-suggestion';
+import { Gem, Calculator, Weight, Package, PenTool } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 type Props = {
@@ -18,30 +17,36 @@ type Props = {
   selectedItem: string;
 };
 
+type SelectionMode = 'weight' | 'piece' | 'custom';
+
 export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selectedItem }: Props) {
   const { rates, addToCart } = useAppContext();
   
-  const [unit, setUnit] = useState<'grams' | 'pieces'>('grams');
+  const [mode, setMode] = useState<SelectionMode>('weight');
   const [baseRate, setBaseRate] = useState<number>(0);
   const [quantity, setQuantity] = useState<number>(1);
-  const [discount1, setDiscount1] = useState<number>(0);
-  const [discount2, setDiscount2] = useState<number>(0);
-  const [valueAddition, setValueAddition] = useState<number>(0);
-  const [isAIActive, setIsAIActive] = useState(false);
+  const [makingCharges, setMakingCharges] = useState<number>(0);
 
-  // Set initial base rate based on category
+  // Set initial base rate based on category and mode
   useEffect(() => {
-    if (selectedCategory === 'Gold') setBaseRate(rates.gold);
-    else if (selectedCategory === 'Silver') setBaseRate(rates.silver);
-    else setBaseRate(0);
-  }, [selectedCategory, rates]);
+    if (mode === 'weight') {
+      if (selectedCategory === 'Gold') setBaseRate(rates.gold);
+      else if (selectedCategory === 'Silver') setBaseRate(rates.silver);
+      else setBaseRate(0);
+    } else if (mode === 'piece') {
+      setBaseRate(0);
+    }
+  }, [selectedCategory, rates, mode]);
 
   const calculate = () => {
-    // Business Logic: ((base_rate - discount1 - discount2) * quantity) + value_addition
-    const rateAfterDiscount = baseRate - discount1 - discount2;
-    const subtotal = (rateAfterDiscount * quantity) + valueAddition;
+    let subtotal = 0;
     
-    // GST = 3% (1.5% CGST + 1.5% SGST)
+    if (mode === 'weight') {
+      subtotal = (baseRate * quantity) + makingCharges;
+    } else {
+      subtotal = (baseRate * quantity) + makingCharges;
+    }
+    
     const gstAmount = subtotal * 0.03;
     const cgst = gstAmount / 2;
     const sgst = gstAmount / 2;
@@ -58,11 +63,11 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
       name: selectedItem,
       category: selectedCategory,
       quantity,
-      unit,
+      unit: mode === 'weight' ? 'grams' : 'pieces' as any,
       baseRate,
-      discount1,
-      discount2,
-      valueAddition,
+      discount1: 0,
+      discount2: 0,
+      valueAddition: makingCharges,
       hsnCode: selectedCategory === 'Silver' ? '7114' : '7113',
       subtotal,
       cgst,
@@ -73,149 +78,81 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
     onClose();
   };
 
-  const handleAISuggestion = async () => {
-    setIsAIActive(true);
-    try {
-      const result = await generateCustomJewelryPriceSuggestion({
-        material: selectedCategory,
-        weight: quantity,
-        unit: unit,
-        craftsmanshipComplexity: 'moderate',
-        designDescription: `A fine custom ${selectedItem} in ${selectedCategory}`,
-        currentGoldRatePerGram: rates.gold,
-        currentSilverRatePerGram: rates.silver,
-        marketTrendFactor: 1.05
-      });
-
-      if (result) {
-        setBaseRate(result.detailedBreakdown.baseMaterialCost / quantity);
-        setValueAddition(result.detailedBreakdown.craftsmanshipCharge + result.detailedBreakdown.designPremium);
-        toast({
-          title: "AI Suggestion Applied",
-          description: "Calculated based on market trends and craftsmanship.",
-        });
-      }
-    } catch (e) {
-      toast({
-        variant: "destructive",
-        title: "AI Offline",
-        description: "Could not fetch smart pricing suggestion.",
-      });
-    } finally {
-      setIsAIActive(false);
-    }
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md w-[95%] glass-card p-6">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl">
+      <DialogContent className="max-w-md w-[95%] glass-card p-4">
+        <DialogHeader className="pb-2 border-b border-border/50">
+          <DialogTitle className="flex items-center gap-2 text-lg">
             <Gem className="h-5 w-5 text-accent" />
-            Pricing: {selectedItem}
+            <span className="uppercase font-black text-sm tracking-tighter">{selectedItem}</span>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="flex gap-4 items-center justify-between bg-secondary/30 p-3 rounded-lg">
-            <Label className="text-xs uppercase font-bold text-muted-foreground">Type</Label>
-            <RadioGroup 
-              value={unit} 
-              onValueChange={(v: any) => setUnit(v)} 
-              className="flex gap-4"
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="grams" id="grams" />
-                <Label htmlFor="grams">Weight (g)</Label>
+        <Tabs defaultValue="weight" className="w-full mt-2" onValueChange={(v) => setMode(v as SelectionMode)}>
+          <TabsList className="grid grid-cols-3 h-12 glass-card bg-zinc-900/50">
+            <TabsTrigger value="weight" className="text-[10px] uppercase font-bold flex flex-col gap-1">
+              <Weight className="h-3 w-3" /> Weight
+            </TabsTrigger>
+            <TabsTrigger value="piece" className="text-[10px] uppercase font-bold flex flex-col gap-1">
+              <Package className="h-3 w-3" /> Piece
+            </TabsTrigger>
+            <TabsTrigger value="custom" className="text-[10px] uppercase font-bold flex flex-col gap-1">
+              <PenTool className="h-3 w-3" /> Custom
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rate (₹)</Label>
+                <Input 
+                  type="number" 
+                  value={baseRate || ''} 
+                  onChange={(e) => setBaseRate(Number(e.target.value))} 
+                  className="font-mono text-highlight bg-secondary/20"
+                  placeholder="0.00"
+                />
               </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="pieces" id="pieces" />
-                <Label htmlFor="pieces">Piece (pcs)</Label>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+                  {mode === 'weight' ? 'Weight (g)' : 'Quantity'}
+                </Label>
+                <Input 
+                  type="number" 
+                  value={quantity || ''} 
+                  onChange={(e) => setQuantity(Number(e.target.value))} 
+                  className="font-mono bg-secondary/20"
+                  placeholder="0"
+                />
               </div>
-            </RadioGroup>
-          </div>
+            </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Base Rate (₹)</Label>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Making / VA (₹)</Label>
               <Input 
                 type="number" 
-                value={baseRate} 
-                onChange={(e) => setBaseRate(Number(e.target.value))} 
-                className="font-mono text-highlight"
+                value={makingCharges || ''} 
+                onChange={(e) => setMakingCharges(Number(e.target.value))} 
+                className="font-mono bg-secondary/20"
+                placeholder="0.00"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{unit === 'grams' ? 'Weight (g)' : 'Quantity'}</Label>
-              <Input 
-                type="number" 
-                value={quantity} 
-                onChange={(e) => setQuantity(Number(e.target.value))} 
-                className="font-mono"
-              />
+
+            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground">Estimate</span>
+                <span className="text-[10px] font-mono">GST (3%) Inc.</span>
+              </div>
+              <div className="text-2xl font-black text-highlight text-right">
+                ₹{Math.round(total).toLocaleString()}
+              </div>
             </div>
           </div>
+        </Tabs>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Discount 1 (₹)</Label>
-              <Input 
-                type="number" 
-                value={discount1} 
-                onChange={(e) => setDiscount1(Number(e.target.value))} 
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Discount 2 (₹)</Label>
-              <Input 
-                type="number" 
-                value={discount2} 
-                onChange={(e) => setDiscount2(Number(e.target.value))} 
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs">Value Addition / Making (₹)</Label>
-            <Input 
-              type="number" 
-              value={valueAddition} 
-              onChange={(e) => setValueAddition(Number(e.target.value))} 
-            />
-          </div>
-
-          <Button 
-            variant="outline" 
-            className="w-full border-accent/30 hover:bg-accent/10"
-            onClick={handleAISuggestion}
-            disabled={isAIActive}
-          >
-            {isAIActive ? "Thinking..." : <><Sparkles className="mr-2 h-4 w-4 text-accent" /> Use Smart AI Pricing</>}
-          </Button>
-
-          <div className="mt-4 p-4 rounded-xl bg-primary/20 border border-primary/30 space-y-2">
-            <div className="flex justify-between text-xs text-muted-foreground uppercase font-bold">
-              <span>Subtotal</span>
-              <span>₹{subtotal.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>CGST (1.5%)</span>
-              <span>₹{cgst.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>SGST (1.5%)</span>
-              <span>₹{sgst.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between items-center pt-2 border-t border-primary/20">
-              <span className="text-sm font-bold uppercase text-accent">Final Total</span>
-              <span className="text-xl font-black text-highlight">₹{Math.round(total).toLocaleString()}</span>
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter className="flex-row gap-3 pt-4">
-          <Button variant="outline" onClick={onClose} className="flex-1">Discard</Button>
-          <Button onClick={handleAdd} className="flex-1 bg-accent hover:bg-accent/90">Add to Bill</Button>
+        <DialogFooter className="flex-row gap-2 pt-2 border-t border-border/50">
+          <Button variant="outline" onClick={onClose} className="flex-1 h-10 text-xs font-bold">DISCARD</Button>
+          <Button onClick={handleAdd} className="flex-1 h-10 bg-accent text-accent-foreground font-black text-xs">ADD TO CART</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
