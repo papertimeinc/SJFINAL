@@ -115,4 +115,17 @@ Follow these steps to calculate the detailed breakdown and final price:
 
 Ensure all calculated prices are reasonable and reflect current market standards for jewelry. Provide a comprehensive justification for your pricing decisions in the 'justification' field, explaining how each component contributes to the final price.
 
-Strictly output the response in the specified JSON format.
+Strictly output the response in the specified JSON format.`,
+});
+
+const generateCustomJewelryPriceSuggestionFlow = ai.defineFlow(
+  {
+    name: 'generateCustomJewelryPriceSuggestionFlow',
+    inputSchema: GenerateCustomJewelryPriceSuggestionInputSchema,
+    outputSchema: GenerateCustomJewelryPriceSuggestionOutputSchema,
+  },
+  async (input) => {
+    const {output} = await prompt(input);
+    return output!;
+  }
+);
