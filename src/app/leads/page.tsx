@@ -5,7 +5,7 @@ import { useAppContext, Lead, LeadStatus } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Plus, Download, FileSpreadsheet, FileText, Info } from 'lucide-react';
+import { Plus, FileSpreadsheet, FileText, Info, Table as TableIcon } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
@@ -31,12 +31,6 @@ export default function LeadsPage() {
     }, 500);
   };
 
-  const statusColors = {
-    Won: 'bg-green-500/20 text-green-600 dark:text-green-400 border-green-500/30',
-    Lost: 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30',
-    Pending: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
-  };
-
   const statusStrips = {
     Won: 'bg-green-500',
     Lost: 'bg-red-500',
@@ -52,6 +46,11 @@ export default function LeadsPage() {
             <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Daily Leads Report</p>
           </div>
           <div className="flex gap-2">
+            <Link href="/leads/sheet">
+              <Button variant="outline" size="icon" className="rounded-full bg-accent/10 border-accent/30">
+                <TableIcon className="h-4 w-4 text-accent" />
+              </Button>
+            </Link>
             <Button variant="outline" size="icon" onClick={() => handleExport('excel')} className="rounded-full">
               <FileSpreadsheet className="h-4 w-4" />
             </Button>
@@ -117,37 +116,37 @@ export default function LeadsPage() {
                     <StaffItem 
                       label="Receptionist" 
                       value={lead.assignedStaff.receptionist} 
-                      clickable={lead.status === 'Lost' && !exportMode}
+                      clickable={!exportMode}
                       onClick={() => setSelectedLeadForJustification(lead)}
                     />
                     <StaffItem 
                       label="Consultant" 
                       value={lead.assignedStaff.consultant} 
-                      clickable={lead.status === 'Lost' && !exportMode}
+                      clickable={!exportMode}
                       onClick={() => setSelectedLeadForJustification(lead)}
                     />
                     <StaffItem 
                       label="Sr Salesman" 
                       value={lead.assignedStaff.srSalesman} 
-                      clickable={lead.status === 'Lost' && !exportMode}
+                      clickable={!exportMode}
                       onClick={() => setSelectedLeadForJustification(lead)}
                     />
                     <StaffItem 
                       label="Jr Salesman" 
                       value={lead.assignedStaff.jrSalesman} 
-                      clickable={lead.status === 'Lost' && !exportMode}
+                      clickable={!exportMode}
                       onClick={() => setSelectedLeadForJustification(lead)}
                     />
                     <StaffItem 
                       label="RM" 
                       value={lead.assignedStaff.relationshipManager} 
-                      clickable={lead.status === 'Lost' && !exportMode}
+                      clickable={!exportMode}
                       onClick={() => setSelectedLeadForJustification(lead)}
                     />
                     <StaffItem 
                       label="Other" 
                       value={lead.assignedStaff.other} 
-                      clickable={lead.status === 'Lost' && !exportMode}
+                      clickable={!exportMode}
                       onClick={() => setSelectedLeadForJustification(lead)}
                     />
                   </div>
@@ -162,8 +161,8 @@ export default function LeadsPage() {
         <DialogContent className="glass-card max-w-[90%] rounded-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Info className="h-5 w-5 text-red-400" />
-              Loss Justification
+              <Info className="h-5 w-5 text-accent" />
+              Staff Detail
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
@@ -171,11 +170,16 @@ export default function LeadsPage() {
             <div className="bg-secondary/30 p-3 rounded-lg text-sm mb-4">
               <p><strong>Customer:</strong> {selectedLeadForJustification?.customerName}</p>
               <p><strong>Requirement:</strong> {selectedLeadForJustification?.need}</p>
+              <p><strong>Status:</strong> {selectedLeadForJustification?.status}</p>
             </div>
-            <div className="text-xs uppercase font-bold text-muted-foreground mb-2">Reason for Loss</div>
-            <div className="p-4 border border-red-500/20 bg-red-500/5 rounded-lg text-sm italic">
-              {selectedLeadForJustification?.justification || "No justification provided yet."}
-            </div>
+            {selectedLeadForJustification?.status === 'Lost' && (
+              <>
+                <div className="text-xs uppercase font-bold text-muted-foreground mb-2">Reason for Loss</div>
+                <div className="p-4 border border-red-500/20 bg-red-500/5 rounded-lg text-sm italic">
+                  {selectedLeadForJustification?.justification || "No justification provided yet."}
+                </div>
+              </>
+            )}
           </div>
           <Button onClick={() => setSelectedLeadForJustification(null)} className="w-full">Close</Button>
         </DialogContent>
@@ -205,7 +209,7 @@ function StaffItem({ label, value, clickable, onClick }: { label: string, value:
       <span className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">{label}</span>
       <span className={cn(
         "text-xs truncate",
-        clickable ? "text-red-400 underline underline-offset-2 decoration-dotted" : "font-medium"
+        clickable ? "text-accent underline underline-offset-2 decoration-dotted" : "font-medium"
       )}>
         {value}
       </span>
