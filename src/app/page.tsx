@@ -3,79 +3,151 @@
 import { useAppContext } from '@/lib/store/app-context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { UserPlus, Receipt, TrendingUp, Users, History, Gem, FileText } from 'lucide-react';
+import { 
+  UserPlus, 
+  ShoppingCart, 
+  TrendingUp, 
+  Users, 
+  FileText, 
+  Table as TableIcon, 
+  AlertCircle, 
+  Settings,
+  ChevronRight,
+  Gem
+} from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function HomePage() {
-  const { leads, cart } = useAppContext();
+  const { leads } = useAppContext();
 
   const stats = [
     { label: 'Today Leads', value: leads.length, icon: Users, color: 'text-blue-400' },
-    { label: 'Conversions', value: leads.filter(l => l.status === 'Won').length, icon: FileText, color: 'text-green-400' },
+    { label: 'Won Leads', value: leads.filter(l => l.status === 'Won').length, icon: Gem, color: 'text-green-400' },
   ];
 
-  const actions = [
-    { label: 'New Lead Entry', icon: UserPlus, href: '/leads/new', desc: 'Add visitor details' },
-    { label: 'Daily Leads Report', icon: FileText, href: '/leads', desc: 'View All/Won/Lost' },
-    { label: 'Quick Point of Sale', icon: Gem, href: '/billing', desc: 'Process a sale' },
-    { label: 'Live Rates', icon: TrendingUp, href: '/rates', desc: 'Update prices' },
+  const coreActions = [
+    { label: 'New Lead', icon: UserPlus, href: '/leads/new', color: 'bg-blue-500/10 text-blue-400' },
+    { label: 'Quick POS', icon: ShoppingCart, href: '/billing', color: 'bg-green-500/10 text-green-400' },
+    { label: 'Metal Rates', icon: TrendingUp, href: '/rates', color: 'bg-highlight/10 text-highlight' },
+  ];
+
+  const reportActions = [
+    { label: 'Daily Leads', icon: FileText, href: '/leads', desc: 'All/Won/Lost Status' },
+    { label: 'Leads Sheet', icon: TableIcon, href: '/leads/sheet', desc: 'Detailed Grid View' },
+    { label: 'Justify Loss', icon: AlertCircle, href: '/leads/justification', desc: 'Evidence for Lost Leads' },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-10">
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold tracking-tight text-highlight">Subhash Jewellers</h1>
-        <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Digital ERP Dashboard</p>
+        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Digital ERP Dashboard</p>
       </header>
 
-      <div className="grid grid-cols-2 gap-4">
+      {/* Stats Summary */}
+      <div className="grid grid-cols-2 gap-3">
         {stats.map((stat) => (
-          <Card key={stat.label} className="glass-card">
+          <Card key={stat.label} className="glass-card border-none">
             <CardContent className="p-4 flex flex-col items-center text-center gap-1">
-              <stat.icon className={`h-6 w-6 ${stat.color}`} />
-              <div className="text-2xl font-bold">{stat.value}</div>
-              <div className="text-[10px] uppercase font-bold text-muted-foreground">{stat.label}</div>
+              <stat.icon className={cn("h-5 w-5 mb-1", stat.color)} />
+              <div className="text-xl font-black">{stat.value}</div>
+              <div className="text-[9px] uppercase font-bold text-muted-foreground">{stat.label}</div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold px-1">Operations</h2>
-        <div className="grid grid-cols-1 gap-3">
-          {actions.map((action) => (
-            <Link key={action.label} href={action.href}>
-              <Button variant="secondary" className="w-full h-auto py-4 px-6 justify-start gap-4 glass-card hover:bg-primary/20">
-                <div className="p-2 rounded-full bg-primary/20">
-                  <action.icon className="h-6 w-6 text-accent" />
+      {/* Core Quick Actions Grid */}
+      <section className="space-y-3">
+        <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground px-1">Core Operations</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {coreActions.map((action) => (
+            <Link key={action.label} href={action.href} className="block">
+              <Button 
+                variant="ghost" 
+                className={cn(
+                  "w-full h-24 flex flex-col gap-2 glass-card border-none hover:bg-white/5 active:scale-95 transition-all p-2",
+                  "border border-white/5"
+                )}
+              >
+                <div className={cn("p-2 rounded-xl", action.color)}>
+                  <action.icon className="h-5 w-5" />
                 </div>
-                <div className="text-left">
-                  <div className="font-bold text-base">{action.label}</div>
-                  <div className="text-xs text-muted-foreground">{action.desc}</div>
-                </div>
+                <span className="text-[9px] font-black uppercase tracking-tight text-center leading-none">
+                  {action.label.split(' ').map((word, i) => (
+                    <span key={i} className="block">{word}</span>
+                  ))}
+                </span>
               </Button>
             </Link>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div className="pt-4 border-t border-border/50">
-        <h2 className="text-lg font-semibold px-1 mb-4">Latest Inquiries</h2>
+      {/* Reports & Management */}
+      <section className="space-y-3">
+        <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground px-1">Reporting & Admin</h2>
+        <div className="space-y-2">
+          {reportActions.map((action) => (
+            <Link key={action.label} href={action.href} className="block">
+              <Card className="glass-card border-none hover:bg-white/5 transition-colors cursor-pointer group">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="p-2 rounded-lg bg-zinc-800 text-muted-foreground group-hover:text-accent group-hover:bg-accent/10 transition-colors">
+                      <action.icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold">{action.label}</div>
+                      <div className="text-[10px] text-muted-foreground font-medium">{action.desc}</div>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground opacity-30" />
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+          
+          <Link href="/settings" className="block">
+            <Card className="glass-card border-none border-t border-white/5 bg-accent/5 hover:bg-accent/10 transition-colors cursor-pointer group">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="p-2 rounded-lg bg-accent/20 text-accent">
+                    <Settings className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-black uppercase tracking-tight text-accent">Admin Panel</div>
+                    <div className="text-[10px] text-accent/70 font-medium">Inventory & Category Controls</div>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-accent/30" />
+              </CardContent>
+            </Card>
+          </Link>
+        </div>
+      </section>
+
+      {/* Latest Activity Preview */}
+      <div className="pt-4 border-t border-white/5">
+        <div className="flex justify-between items-center mb-4 px-1">
+          <h2 className="text-sm font-bold">Recent Inquiries</h2>
+          <Link href="/leads" className="text-[10px] font-black text-accent uppercase">View All</Link>
+        </div>
+        
         {leads.length === 0 ? (
-          <div className="text-center py-8 bg-card/50 rounded-xl border border-dashed">
-            <p className="text-sm text-muted-foreground">No leads recorded today</p>
+          <div className="text-center py-10 bg-card/20 rounded-xl border border-dashed border-white/5">
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">No leads today</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {leads.slice(0, 3).map((lead) => (
-              <Card key={lead.id} className="glass-card">
-                <CardContent className="p-4 flex justify-between items-center">
-                  <div className="flex-1 pr-4">
-                    <div className="font-bold flex items-center gap-2">
+              <Card key={lead.id} className="glass-card border-none bg-zinc-900/40">
+                <CardContent className="p-3 flex justify-between items-center">
+                  <div className="flex-1 min-w-0 pr-4">
+                    <div className="font-bold text-xs truncate flex items-center gap-2">
                       {lead.customerName}
                       <span className={cn(
-                        "text-[8px] px-1.5 py-0.5 rounded-full font-black uppercase",
+                        "text-[7px] px-1.5 py-0.5 rounded-full font-black uppercase tracking-tighter",
                         lead.status === 'Won' ? "bg-green-500/20 text-green-400" :
                         lead.status === 'Lost' ? "bg-red-500/20 text-red-400" :
                         "bg-slate-500/20 text-slate-400"
@@ -83,11 +155,11 @@ export default function HomePage() {
                         {lead.status}
                       </span>
                     </div>
-                    <div className="text-[10px] text-muted-foreground">{lead.need} • {lead.leadNumber}</div>
+                    <div className="text-[9px] text-muted-foreground truncate italic">"{lead.need}"</div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xs font-bold text-highlight">₹{lead.amount.toLocaleString()}</div>
-                    <div className="text-[10px] text-muted-foreground uppercase">{lead.time}</div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[10px] font-black text-highlight">₹{lead.amount.toLocaleString()}</div>
+                    <div className="text-[8px] text-muted-foreground font-bold uppercase">{lead.time}</div>
                   </div>
                 </CardContent>
               </Card>
