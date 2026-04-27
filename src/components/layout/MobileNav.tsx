@@ -16,8 +16,13 @@ const navItems = [
 export function MobileNav() {
   const pathname = usePathname();
 
-  // Hide global navigation during the multi-step billing process
-  if (pathname?.startsWith('/billing')) {
+  // Hide global navigation during critical POS and entry workflows to prevent UI overlap
+  const isPosWorkflow = pathname?.startsWith('/billing') || 
+                        pathname?.startsWith('/leads/new') || 
+                        pathname?.startsWith('/leads/justification') || 
+                        pathname?.startsWith('/rates');
+
+  if (isPosWorkflow) {
     return null;
   }
 

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
@@ -52,21 +51,19 @@ export function ItemCalculatorPopup({ isOpen, onClose, product }: Props) {
     }
   }, [selectedVariant, rates]);
 
-  const calculate = () => {
-    const metalVal = baseRate * quantity;
-    const makingVal = makingChargeType === 'fixed' ? makingCharges : (metalVal * makingCharges / 100);
+  const calculation = useMemo(() => {
+    const metalVal = (baseRate || 0) * (quantity || 0);
+    const makingVal = makingChargeType === 'fixed' ? (makingCharges || 0) : (metalVal * (makingCharges || 0) / 100);
     const subtotal = metalVal + makingVal;
     
-    // Fixed 3% GST logic
+    // Fixed 3% GST logic for Subhash Jewellers
     const gstAmount = subtotal * 0.03;
     const cgst = gstAmount / 2;
     const sgst = gstAmount / 2;
     const total = subtotal + gstAmount;
 
     return { subtotal, cgst, sgst, total, gstAmount };
-  };
-
-  const { subtotal, cgst, sgst, total } = calculate();
+  }, [baseRate, quantity, makingCharges, makingChargeType]);
 
   const handleAdd = () => {
     const itemData: CartItem = {
@@ -82,12 +79,12 @@ export function ItemCalculatorPopup({ isOpen, onClose, product }: Props) {
       valueAddition: makingChargeType === 'percent' ? makingCharges : 0,
       gstType: 'Local',
       hsnCode: selectedVariant?.hsn || '7113',
-      subtotal,
-      cgst,
-      sgst,
+      subtotal: calculation.subtotal,
+      cgst: calculation.cgst,
+      sgst: calculation.sgst,
       igst: 0,
       utgst: 0,
-      total,
+      total: calculation.total,
       roundOff: 0
     };
     addToCart(itemData);
@@ -117,72 +114,74 @@ export function ItemCalculatorPopup({ isOpen, onClose, product }: Props) {
             </TabsTrigger>
           </TabsList>
 
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Market Rate (₹)</Label>
-                <Input 
-                  type="number" 
-                  value={baseRate || ''} 
-                  onChange={(e) => setBaseRate(Number(e.target.value))} 
-                  className="font-mono text-highlight bg-secondary/20"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-                  {activeTab === 'weight' ? 'Weight (g)' : 'Quantity'}
-                </Label>
-                <Input 
-                  type="number" 
-                  value={quantity || ''} 
-                  onChange={(e) => setQuantity(Number(e.target.value))} 
-                  className="font-mono bg-secondary/20"
-                />
-              </div>
-            </div>
-
-            {activeTab === 'weight' && (
-              <div className="p-3 rounded-lg bg-secondary/10 border border-border/30 space-y-3">
-                <div className="flex justify-between items-center">
-                   <Label className="text-[10px] uppercase font-bold text-muted-foreground">Making Charges</Label>
-                   <div className="flex bg-background/50 rounded p-0.5">
-                     <button 
-                       onClick={() => setMakingChargeType('fixed')}
-                       className={cn("px-2 py-1 text-[8px] font-black rounded", makingChargeType === 'fixed' ? "bg-accent text-accent-foreground" : "text-muted-foreground")}
-                     >FIXED</button>
-                     <button 
-                       onClick={() => setMakingChargeType('percent')}
-                       className={cn("px-2 py-1 text-[8px] font-black rounded", makingChargeType === 'percent' ? "bg-accent text-accent-foreground" : "text-muted-foreground")}
-                     >%</button>
-                   </div>
+          <TabsContent value={activeTab} className="mt-0">
+            <div className="space-y-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Market Rate (₹)</Label>
+                  <Input 
+                    type="number" 
+                    value={baseRate || ''} 
+                    onChange={(e) => setBaseRate(Number(e.target.value))} 
+                    className="font-mono text-highlight bg-secondary/20 border-none"
+                  />
                 </div>
-                <Input 
-                  type="number" 
-                  value={makingCharges || ''} 
-                  onChange={(e) => setMakingCharges(Number(e.target.value))} 
-                  className="font-mono bg-secondary/20 text-accent text-lg h-10"
-                />
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+                    {activeTab === 'weight' ? 'Weight (g)' : 'Quantity'}
+                  </Label>
+                  <Input 
+                    type="number" 
+                    value={quantity || ''} 
+                    onChange={(e) => setQuantity(Number(e.target.value))} 
+                    className="font-mono bg-secondary/20 border-none"
+                  />
+                </div>
               </div>
-            )}
 
-            <div className="p-4 rounded-xl bg-highlight/10 border border-highlight/20 shadow-inner">
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-[10px] uppercase font-black text-muted-foreground flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3 text-green-400" /> Invoice Estimate
-                </span>
-                <span className="text-[10px] font-black text-accent">GST 3% INC</span>
-              </div>
-              <div className="text-3xl font-black text-highlight text-right tabular-nums">
-                ₹{Math.round(total).toLocaleString()}
+              {activeTab === 'weight' && (
+                <div className="p-3 rounded-lg bg-secondary/10 border border-border/30 space-y-3">
+                  <div className="flex justify-between items-center">
+                     <Label className="text-[10px] uppercase font-bold text-muted-foreground">Making Charges</Label>
+                     <div className="flex bg-background/50 rounded p-0.5">
+                       <button 
+                         onClick={() => setMakingChargeType('fixed')}
+                         className={cn("px-2 py-1 text-[8px] font-black rounded transition-all", makingChargeType === 'fixed' ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground")}
+                       >FIXED</button>
+                       <button 
+                         onClick={() => setMakingChargeType('percent')}
+                         className={cn("px-2 py-1 text-[8px] font-black rounded transition-all", makingChargeType === 'percent' ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground")}
+                       >%</button>
+                     </div>
+                  </div>
+                  <Input 
+                    type="number" 
+                    value={makingCharges || ''} 
+                    onChange={(e) => setMakingCharges(Number(e.target.value))} 
+                    className="font-mono bg-secondary/20 text-accent text-lg h-10 border-none"
+                  />
+                </div>
+              )}
+
+              <div className="p-4 rounded-xl bg-highlight/10 border border-highlight/20 shadow-inner">
+                <div className="flex justify-between items-center mb-1">
+                  <span className="text-[10px] uppercase font-black text-muted-foreground flex items-center gap-1">
+                    <ShieldCheck className="h-3 w-3 text-green-400" /> Invoice Estimate
+                  </span>
+                  <span className="text-[10px] font-black text-accent">GST 3% INC</span>
+                </div>
+                <div className="text-3xl font-black text-highlight text-right tabular-nums">
+                  ₹{Math.round(calculation.total).toLocaleString()}
+                </div>
               </div>
             </div>
-          </div>
+          </TabsContent>
         </Tabs>
 
         <DialogFooter className="flex-row gap-2 pt-2 border-t border-border/50">
-          <Button variant="outline" onClick={onClose} className="flex-1 h-12 text-xs font-bold">DISCARD</Button>
-          <Button onClick={handleAdd} className="flex-[2] h-12 bg-accent text-accent-foreground font-black text-xs shadow-lg shadow-accent/20">
-            CONFIRM & ADD TO CART
+          <Button variant="outline" onClick={onClose} className="flex-1 h-12 text-xs font-bold uppercase tracking-widest">Discard</Button>
+          <Button onClick={handleAdd} className="flex-[2] h-12 bg-accent text-accent-foreground font-black text-xs shadow-lg shadow-accent/20 uppercase tracking-widest">
+            Confirm Item
           </Button>
         </DialogFooter>
       </DialogContent>

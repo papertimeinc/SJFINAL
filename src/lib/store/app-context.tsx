@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -192,10 +191,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [rates, setRates] = useState<Rates>({
     gold: { k24: 7500, k22: 6875, k20: 6250, k18: 5625, k14: 4375 },
     silver: { p999: 92, p925: 85, p900: 82 },
-    lastUpdated: new Date().toLocaleString(),
+    lastUpdated: '',
     updatedBy: 'Admin'
   });
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
+
+  // Initialize time-sensitive data on the client only to avoid hydration mismatch
+  useEffect(() => {
+    setRates(prev => ({
+      ...prev,
+      lastUpdated: new Date().toLocaleString()
+    }));
+  }, []);
 
   const addLead = (leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
     const now = new Date();

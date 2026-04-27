@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -9,11 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { X, Save } from 'lucide-react';
+import { X, Save, ChevronLeft } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const STAFF_DATA = {
   receptionists: ['Meera', 'Anjali', 'Kiran'],
@@ -98,9 +98,9 @@ export default function NewLeadPage() {
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden safe-bottom">
-      {/* Header - Fixed, Compact */}
-      <header className="bg-card border-b border-border/50 px-4 py-2 flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
+    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden z-[60]">
+      {/* Header - Fixed */}
+      <header className="bg-card border-b border-border/50 px-4 py-3 flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-widest shrink-0">
         <div className="flex gap-4">
           <span>Date: <span className="text-foreground">{dateTime.date}</span></span>
           <span>Time: <span className="text-foreground">{dateTime.time}</span></span>
@@ -108,91 +108,97 @@ export default function NewLeadPage() {
         <span>Serial: <span className="text-highlight">{dateTime.serial}</span></span>
       </header>
 
-      {/* Main Form Area */}
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col p-3 gap-3">
-          
-          {/* Field 1: Need / Requirement */}
-          <FormField
-            control={form.control}
-            name="need"
-            render={({ field }) => (
-              <FormItem className="space-y-1">
-                <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">Need / Requirement</FormLabel>
-                <FormControl>
-                  <Textarea 
-                    {...field} 
-                    className="min-h-[50px] max-h-[60px] text-sm resize-none bg-secondary/20"
-                    placeholder="Describe requirement..."
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
+          <ScrollArea className="flex-1">
+            <div className="p-4 space-y-6 pb-10">
+              {/* Field 1: Need / Requirement */}
+              <FormField
+                control={form.control}
+                name="need"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Need / Requirement</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        {...field} 
+                        className="min-h-[80px] text-sm bg-secondary/20 border-none focus-visible:ring-highlight/50"
+                        placeholder="What is the customer looking for?"
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[10px]" />
+                  </FormItem>
+                )}
+              />
+
+              <div className="space-y-4">
+                <h3 className="text-[10px] uppercase font-black tracking-widest text-highlight">Staff Allocation</h3>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                  <StaffSelect form={form} name="receptionist" label="Receptionist" options={STAFF_DATA.receptionists} />
+                  <StaffSelect form={form} name="consultant" label="Consultant" options={STAFF_DATA.consultants} />
+                  <StaffSelect form={form} name="srSalesman" label="Sr. Salesman" options={STAFF_DATA.srSalesmen} />
+                  <StaffSelect form={form} name="jrSalesman" label="Jr. Salesman" options={STAFF_DATA.jrSalesmen} />
+                  <StaffSelect form={form} name="relationshipManager" label="Rel. Manager" options={STAFF_DATA.relationshipManagers} />
+                  <StaffSelect form={form} name="pos" label="Cashier (POS)" options={STAFF_DATA.pos} />
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-2">
+                <h3 className="text-[10px] uppercase font-black tracking-widest text-accent">Customer Information</h3>
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="customerName"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">Full Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} className="h-11 text-sm bg-secondary/20 border-none font-bold" placeholder="e.g. Rahul Sharma" />
+                        </FormControl>
+                        <FormMessage className="text-[10px]" />
+                      </FormItem>
+                    )}
                   />
-                </FormControl>
-                <FormMessage className="text-[10px]" />
-              </FormItem>
-            )}
-          />
+                  <FormField
+                    control={form.control}
+                    name="mobile"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">Mobile Number</FormLabel>
+                        <FormControl>
+                          <Input 
+                            {...field} 
+                            type="tel" 
+                            className="h-11 text-sm font-mono bg-secondary/20 border-none" 
+                            placeholder="10-digit number" 
+                          />
+                        </FormControl>
+                        <FormMessage className="text-[10px]" />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
+          </ScrollArea>
 
-          {/* Field Group 2: Staff Dropdowns (2-column grid) */}
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-            <StaffSelect form={form} name="receptionist" label="Receptionist" options={STAFF_DATA.receptionists} />
-            <StaffSelect form={form} name="consultant" label="Consultant" options={STAFF_DATA.consultants} />
-            <StaffSelect form={form} name="srSalesman" label="Sr. Salesman" options={STAFF_DATA.srSalesmen} />
-            <StaffSelect form={form} name="jrSalesman" label="Jr. Salesman" options={STAFF_DATA.jrSalesmen} />
-            <StaffSelect form={form} name="relationshipManager" label="Rel. Manager" options={STAFF_DATA.relationshipManagers} />
-            <StaffSelect form={form} name="pos" label="POS" options={STAFF_DATA.pos} />
-          </div>
-
-          {/* Field Group 3: Customer Details */}
-          <div className="space-y-2 pt-1">
-            <FormField
-              control={form.control}
-              name="customerName"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">Customer Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} className="h-9 text-sm bg-secondary/20" placeholder="Full name" />
-                  </FormControl>
-                  <FormMessage className="text-[10px]" />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="mobile"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormLabel className="text-[10px] uppercase font-bold text-muted-foreground">Mobile Number</FormLabel>
-                  <FormControl>
-                    <Input 
-                      {...field} 
-                      type="tel" 
-                      className="h-9 text-sm font-mono bg-secondary/20" 
-                      placeholder="10-digit mobile" 
-                    />
-                  </FormControl>
-                  <FormMessage className="text-[10px]" />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          {/* Footer - Fixed Bottom */}
-          <div className="mt-auto flex gap-3 pb-2 pt-2">
+          {/* Footer Nav - Pin to Bottom */}
+          <footer className="p-4 bg-card border-t border-border flex gap-3 z-50 shrink-0 safe-bottom">
             <Button 
               type="button" 
               variant="outline" 
-              className="flex-1 h-12 border-muted-foreground/30 font-bold" 
+              className="flex-1 h-12 font-bold uppercase tracking-widest text-xs" 
               onClick={() => router.back()}
             >
-              <X className="mr-2 h-4 w-4" /> EXIT
+              <X className="mr-2 h-4 w-4" /> Exit
             </Button>
             <Button 
               type="submit" 
-              className="flex-1 h-12 bg-highlight text-black hover:bg-highlight/90 font-black text-lg"
+              className="flex-[2] h-12 bg-highlight text-black hover:bg-highlight/90 font-black uppercase tracking-widest text-sm shadow-lg shadow-highlight/20"
             >
-              <Save className="mr-2 h-5 w-5" /> SAVE
+              <Save className="mr-2 h-5 w-5" /> Save Lead
             </Button>
-          </div>
+          </footer>
         </form>
       </Form>
     </div>
@@ -206,10 +212,10 @@ function StaffSelect({ form, name, label, options }: { form: any, name: string, 
       name={name}
       render={({ field }) => (
         <FormItem className="space-y-1">
-          <FormLabel className="text-[9px] uppercase font-bold text-muted-foreground truncate block">{label}</FormLabel>
+          <FormLabel className="text-[9px] uppercase font-black text-muted-foreground truncate block">{label}</FormLabel>
           <Select onValueChange={field.onChange} defaultValue={field.value}>
             <FormControl>
-              <SelectTrigger className="h-8 text-xs bg-secondary/20 border-border/50">
+              <SelectTrigger className="h-9 text-xs bg-secondary/20 border-none ring-offset-background focus:ring-1 focus:ring-highlight/30">
                 <SelectValue placeholder={`Select ${label}`} />
               </SelectTrigger>
             </FormControl>
