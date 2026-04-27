@@ -170,7 +170,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
       <Card className="w-full max-w-lg glass-card border-none rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[90vh]">
         <header className="p-4 border-b border-border/50 flex justify-between items-center">
           <h2 className="text-lg font-black uppercase tracking-tight">{product ? 'Edit Product' : 'Add New Product'}</h2>
