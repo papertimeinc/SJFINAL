@@ -21,7 +21,7 @@ const STAFF_DATA = {
   srSalesmen: ['Suresh', 'Vikram', 'Mahesh'],
   jrSalesmen: ['Rahul', 'Sameer', 'Vijay'],
   relationshipManagers: ['Priya', 'Nisha', 'Ritu'],
-  pos: ['Anita', 'Sunita', 'Kavita'],
+  pos: Array.from({ length: 10 }, (_, i) => `POS ${i + 1}`),
 };
 
 const leadSchema = z.object({
@@ -70,7 +70,7 @@ export default function NewLeadPage() {
       srSalesman: 'Suresh',
       jrSalesman: 'Rahul',
       relationshipManager: 'Priya',
-      pos: 'Anita',
+      pos: 'POS 1',
     },
   });
 
@@ -132,14 +132,14 @@ export default function NewLeadPage() {
               />
 
               <div className="space-y-4">
-                <h3 className="text-[10px] uppercase font-black tracking-widest text-highlight">Staff Allocation</h3>
+                <h3 className="text-[10px] uppercase font-black tracking-widest text-highlight">Staff & Station Allocation</h3>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-4">
                   <StaffSelect form={form} name="receptionist" label="Receptionist" options={STAFF_DATA.receptionists} />
                   <StaffSelect form={form} name="consultant" label="Consultant" options={STAFF_DATA.consultants} />
                   <StaffSelect form={form} name="srSalesman" label="Sr. Salesman" options={STAFF_DATA.srSalesmen} />
                   <StaffSelect form={form} name="jrSalesman" label="Jr. Salesman" options={STAFF_DATA.jrSalesmen} />
                   <StaffSelect form={form} name="relationshipManager" label="Rel. Manager" options={STAFF_DATA.relationshipManagers} />
-                  <StaffSelect form={form} name="pos" label="Cashier (POS)" options={STAFF_DATA.pos} />
+                  <StaffSelect form={form} name="pos" label="POS Terminal" options={STAFF_DATA.pos} />
                 </div>
               </div>
 
