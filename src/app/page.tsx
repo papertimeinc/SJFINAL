@@ -14,7 +14,8 @@ import {
   Settings,
   ChevronRight,
   Gem,
-  BookOpen
+  BookOpen,
+  Contact
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,7 @@ export default function HomePage() {
   ];
 
   const reportActions = [
+    { label: 'Party Ledger', icon: Contact, href: '/parties', desc: 'Lifetime Party Records' },
     { label: 'Daily Leads', icon: FileText, href: '/leads', desc: 'All/Won/Lost Status' },
     { label: 'Leads Sheet', icon: TableIcon, href: '/leads/sheet', desc: 'Detailed Grid View' },
     { label: 'Justify Loss', icon: AlertCircle, href: '/leads/justification', desc: 'Evidence for Lost Leads' },
