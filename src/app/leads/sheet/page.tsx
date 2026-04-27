@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAppContext, Lead } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Info, FileSpreadsheet, FileText } from 'lucide-react';
+import { ChevronLeft, Info, FileSpreadsheet, FileText, XCircle, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
@@ -12,17 +12,41 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from '@/hooks/use-toast';
 
 export default function LeadsSheetPage() {
   const router = useRouter();
-  const { leads } = useAppContext();
+  const { leads, updateLeadStatus } = useAppContext();
   const [selectedLeadForJustification, setSelectedLeadForJustification] = useState<Lead | null>(null);
+  const [leadToMarkLost, setLeadToMarkLost] = useState<Lead | null>(null);
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Won': return 'bg-green-500/20';
       case 'Lost': return 'bg-red-500/20';
       default: return 'bg-card/40';
+    }
+  };
+
+  const handleConfirmLost = () => {
+    if (leadToMarkLost) {
+      updateLeadStatus(leadToMarkLost.id, 'Lost');
+      toast({
+        title: "Lead Marked Lost",
+        description: `Lead ${leadToMarkLost.leadNumber} has been updated.`,
+        variant: "destructive",
+      });
+      setLeadToMarkLost(null);
     }
   };
 
@@ -51,7 +75,7 @@ export default function LeadsSheetPage() {
 
       {/* Sheet Content */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Fixed Panel (25%) */}
+        {/* Left Fixed Panel (30%) */}
         <div className="w-[30%] bg-zinc-800/50 border-r border-border/50 flex flex-col">
           {/* Fixed Header */}
           <div className="flex bg-zinc-900 border-b border-border/50 h-10 items-center px-2 text-[10px] font-black uppercase text-muted-foreground">
@@ -78,11 +102,11 @@ export default function LeadsSheetPage() {
           </div>
         </div>
 
-        {/* Right Scrollable Panel (75%) */}
+        {/* Right Scrollable Panel (70%) */}
         <div className="flex-1 bg-yellow-500/[0.03] flex flex-col overflow-hidden">
           {/* Horizontal Scroller for Content */}
           <div className="flex-1 overflow-x-auto">
-            <div className="min-w-[800px] flex flex-col h-full">
+            <div className="min-w-[900px] flex flex-col h-full">
               {/* Scrollable Header */}
               <div className="flex bg-zinc-900 border-b border-border/50 h-10 items-center text-[10px] font-black uppercase text-muted-foreground">
                 <div className="w-40 px-3">Need / Requirement</div>
@@ -91,8 +115,8 @@ export default function LeadsSheetPage() {
                 <div className="w-24 px-3">Sr Salesman</div>
                 <div className="w-24 px-3">Jr Salesman</div>
                 <div className="w-16 px-3">Qty</div>
-                <div className="w-24 px-3">Amount</div>
-                <div className="w-24 px-3">Cashier</div>
+                <div className="w-24 px-3 text-right">Amount</div>
+                <div className="w-24 px-3 text-center">Action</div>
               </div>
 
               {/* Scrollable Body */}
@@ -111,8 +135,24 @@ export default function LeadsSheetPage() {
                     <StaffCell value={lead.assignedStaff.srSalesman} onClick={() => setSelectedLeadForJustification(lead)} />
                     <StaffCell value={lead.assignedStaff.jrSalesman} onClick={() => setSelectedLeadForJustification(lead)} />
                     <div className="w-16 px-3 font-mono">{lead.quantity}</div>
-                    <div className="w-24 px-3 font-mono font-bold text-highlight">₹{lead.amount.toLocaleString()}</div>
-                    <div className="w-24 px-3 text-muted-foreground">{lead.cashier}</div>
+                    <div className="w-24 px-3 font-mono font-bold text-highlight text-right">₹{lead.amount.toLocaleString()}</div>
+                    <div className="w-24 px-3 flex justify-center">
+                      {lead.status === 'Pending' ? (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLeadToMarkLost(lead);
+                          }}
+                        >
+                          <XCircle className="h-5 w-5" />
+                        </Button>
+                      ) : (
+                        <span className="text-[8px] font-black uppercase opacity-40">{lead.status}</span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -121,9 +161,33 @@ export default function LeadsSheetPage() {
         </div>
       </div>
 
+      {/* Confirmation Alert Dialog */}
+      <AlertDialog open={!!leadToMarkLost} onOpenChange={() => setLeadToMarkLost(null)}>
+        <AlertDialogContent className="glass-card border-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Mark as Lost?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will update Lead <span className="font-bold text-foreground">{leadToMarkLost?.leadNumber}</span> status to LOST. This action is used for audit reporting.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-secondary/20">CANCEL</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleConfirmLost}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              CONFIRM LOST
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Justification Dialog */}
       <Dialog open={!!selectedLeadForJustification} onOpenChange={() => setSelectedLeadForJustification(null)}>
-        <DialogContent className="glass-card max-w-[90%] rounded-xl">
+        <DialogContent className="glass-card max-w-[90%] rounded-xl border-none">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Info className="h-5 w-5 text-accent" />
@@ -146,11 +210,11 @@ export default function LeadsSheetPage() {
             )}
             <div className="text-[10px] uppercase font-bold text-muted-foreground">Quick Action</div>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="sm" variant="outline">Call Staff</Button>
-              <Button size="sm" variant="outline">Lead History</Button>
+              <Button size="sm" variant="outline" className="text-[10px] font-bold">CALL STAFF</Button>
+              <Button size="sm" variant="outline" className="text-[10px] font-bold">LEAD HISTORY</Button>
             </div>
           </div>
-          <Button onClick={() => setSelectedLeadForJustification(null)} className="w-full">Close</Button>
+          <Button onClick={() => setSelectedLeadForJustification(null)} className="w-full bg-accent text-accent-foreground font-black">CLOSE</Button>
         </DialogContent>
       </Dialog>
     </div>
