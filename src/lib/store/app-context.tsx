@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 export type LeadStatus = 'Won' | 'Lost' | 'Pending';
 
@@ -31,7 +31,6 @@ export type Lead = {
     role: string;
     name: string;
   };
-  // New Party Details
   houseNo?: string;
   addressLine1?: string;
   addressLine2?: string;
@@ -46,16 +45,44 @@ export type Lead = {
 
 export type GstType = 'Local' | 'Interstate' | 'Union';
 
+export type ProductVariantType = 'piece' | 'weight' | 'custom';
+
+export type ProductVariant = {
+  id: string;
+  type: ProductVariantType;
+  price?: number; // for piece
+  metal?: 'gold' | 'silver'; // for weight
+  purity?: string; // e.g., 'k22', 'p999'
+  makingCharge?: number;
+  makingChargeType?: 'fixed' | 'percent';
+  gst: number;
+  hsn: string;
+};
+
+export type Product = {
+  id: string;
+  categoryId: string;
+  name: string;
+  stock: number;
+  variants: ProductVariant[];
+};
+
+export type Category = {
+  id: string;
+  name: string;
+};
+
 export type CartItem = {
   id: string;
+  productId: string; // reference to master product
   name: string;
   category: string;
   quantity: number;
   unit: 'grams' | 'pieces';
   baseRate: number;
-  discount1: number; // percentage
-  discount2: number; // percentage
-  valueAddition: number; // percentage
+  discount1: number;
+  discount2: number;
+  valueAddition: number;
   gstType: GstType;
   hsnCode: string;
   subtotal: number;
@@ -104,11 +131,23 @@ type AppContextType = {
   leads: Lead[];
   addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => string;
   updateLeadStatus: (id: string, status: LeadStatus, updates?: Partial<Lead>) => void;
+  
+  categories: Category[];
+  addCategory: (name: string) => void;
+  deleteCategory: (id: string) => void;
+  
+  products: Product[];
+  addProduct: (product: Omit<Product, 'id'>) => void;
+  updateProduct: (id: string, updates: Partial<Product>) => void;
+  deleteProduct: (id: string) => void;
+
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
   updateCartItem: (id: string, updates: Partial<CartItem>) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
+  completeSale: () => void;
+
   rates: Rates;
   updateRates: (rates: Rates) => void;
   draft: TransactionDraft | null;
@@ -117,68 +156,42 @@ type AppContextType = {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const INITIAL_LEADS: Lead[] = [
+const INITIAL_CATEGORIES: Category[] = [
+  { id: 'c1', name: 'Gold' },
+  { id: 'c2', name: 'Silver' },
+  { id: 'c3', name: 'Artificial' },
+];
+
+const INITIAL_PRODUCTS: Product[] = [
   {
-    id: '1',
-    leadNumber: 'L-0001',
-    date: '10/24/2023',
-    time: '10:30 AM',
-    customerName: 'Rajesh Kumar',
-    mobile: '9876543210',
-    need: 'Gold Wedding Ring',
-    quantity: 1,
-    amount: 45000,
-    cashier: 'Anita',
-    assignedStaff: {
-      receptionist: 'Meera',
-      consultant: 'Amit',
-      srSalesman: 'Suresh',
-      jrSalesman: 'Rahul',
-      relationshipManager: 'Priya',
-      other: 'None'
-    },
-    status: 'Won'
+    id: 'p1',
+    categoryId: 'c1',
+    name: 'Standard Ring',
+    stock: 10,
+    variants: [
+      { id: 'v1', type: 'weight', metal: 'gold', purity: 'k22', makingCharge: 500, makingChargeType: 'fixed', gst: 3, hsn: '7113' },
+      { id: 'v2', type: 'custom', gst: 3, hsn: '7113' }
+    ]
   },
   {
-    id: '2',
-    leadNumber: 'L-0002',
-    date: '10/24/2023',
-    time: '11:15 AM',
-    customerName: 'Suman Devi',
-    mobile: '9988776655',
-    need: 'Silver Anklets',
-    quantity: 2,
-    amount: 12000,
-    cashier: 'Anita',
-    assignedStaff: {
-      receptionist: 'Anjali',
-      consultant: 'Sanjay',
-      srSalesman: 'Vikram',
-      jrSalesman: 'Sameer',
-      relationshipManager: 'Nisha',
-      other: 'None'
-    },
-    status: 'Lost',
-    justification: 'Price too high compared to local competitor.'
+    id: 'p2',
+    categoryId: 'c2',
+    name: 'Heavy Payal',
+    stock: 5,
+    variants: [
+      { id: 'v3', type: 'weight', metal: 'silver', purity: 'p999', makingCharge: 10, makingChargeType: 'percent', gst: 3, hsn: '7114' }
+    ]
   }
 ];
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [rates, setRates] = useState<Rates>({
-    gold: {
-      k24: 7500,
-      k22: 6875,
-      k20: 6250,
-      k18: 5625,
-      k14: 4375,
-    },
-    silver: {
-      p999: 92,
-      p925: 85,
-      p900: 82,
-    },
+    gold: { k24: 7500, k22: 6875, k20: 6250, k18: 5625, k14: 4375 },
+    silver: { p999: 92, p925: 85, p900: 82 },
     lastUpdated: new Date().toLocaleString(),
     updatedBy: 'Admin'
   });
@@ -202,8 +215,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLeads(leads.map(l => l.id === id ? { ...l, ...updates, status } : l));
   };
 
+  const addCategory = (name: string) => {
+    setCategories([...categories, { id: Math.random().toString(36).substr(2, 9), name }]);
+  };
+
+  const deleteCategory = (id: string) => {
+    setCategories(categories.filter(c => c.id !== id));
+  };
+
+  const addProduct = (prodData: Omit<Product, 'id'>) => {
+    setProducts([...products, { ...prodData, id: Math.random().toString(36).substr(2, 9) }]);
+  };
+
+  const updateProduct = (id: string, updates: Partial<Product>) => {
+    setProducts(products.map(p => p.id === id ? { ...p, ...updates } : p));
+  };
+
+  const deleteProduct = (id: string) => {
+    setProducts(products.filter(p => p.id !== id));
+  };
+
   const addToCart = (item: CartItem) => {
-    setCart([...cart, { ...item, roundOff: 0 }]);
+    setCart([...cart, item]);
   };
 
   const updateCartItem = (id: string, updates: Partial<CartItem>) => {
@@ -219,6 +252,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDraft(null);
   };
 
+  const completeSale = () => {
+    // Reduce stock for each item in cart
+    const updatedProducts = products.map(prod => {
+      const cartItemsForThisProd = cart.filter(ci => ci.productId === prod.id);
+      if (cartItemsForThisProd.length > 0) {
+        const totalQtySold = cartItemsForThisProd.reduce((acc, ci) => acc + (ci.unit === 'pieces' ? ci.quantity : 1), 0);
+        return { ...prod, stock: Math.max(0, prod.stock - Math.ceil(totalQtySold)) };
+      }
+      return prod;
+    });
+    setProducts(updatedProducts);
+    clearCart();
+  };
+
   const updateRates = (newRates: Rates) => setRates({
     ...newRates,
     lastUpdated: new Date().toLocaleString()
@@ -228,18 +275,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   return (
     <AppContext.Provider value={{
-      leads,
-      addLead,
-      updateLeadStatus,
-      cart,
-      addToCart,
-      updateCartItem,
-      removeFromCart,
-      clearCart,
-      rates,
-      updateRates,
-      draft,
-      setTransactionDraft
+      leads, addLead, updateLeadStatus,
+      categories, addCategory, deleteCategory,
+      products, addProduct, updateProduct, deleteProduct,
+      cart, addToCart, updateCartItem, removeFromCart, clearCart, completeSale,
+      rates, updateRates, draft, setTransactionDraft
     }}>
       {children}
     </AppContext.Provider>

@@ -1,51 +1,69 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { useAppContext, CartItem } from '@/lib/store/app-context';
-import { Gem, Weight, Package, PenTool } from 'lucide-react';
+import { useAppContext, CartItem, Product, ProductVariant, GstType } from '@/lib/store/app-context';
+import { Gem, Weight, Package, PenTool, ShieldCheck } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  selectedCategory: string;
-  selectedItem: string;
+  product: Product;
 };
 
-type SelectionMode = 'weight' | 'piece' | 'custom';
-
-export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selectedItem }: Props) {
-  const { rates, addToCart } = useAppContext();
+export function ItemCalculatorPopup({ isOpen, onClose, product }: Props) {
+  const { rates, addToCart, categories } = useAppContext();
   
-  const [mode, setMode] = useState<SelectionMode>('weight');
+  const availableVariantTypes = useMemo(() => {
+    return product.variants.map(v => v.type);
+  }, [product]);
+
+  const [activeTab, setActiveTab] = useState<string>(availableVariantTypes[0] || 'custom');
   const [baseRate, setBaseRate] = useState<number>(0);
   const [quantity, setQuantity] = useState<number>(1);
   const [makingCharges, setMakingCharges] = useState<number>(0);
+  const [makingChargeType, setMakingChargeType] = useState<'fixed' | 'percent'>('fixed');
 
-  // Set initial base rate based on category and mode (Defaulting to pure rates)
+  const selectedVariant = useMemo(() => {
+    return product.variants.find(v => v.type === activeTab) || null;
+  }, [product, activeTab]);
+
   useEffect(() => {
-    if (mode === 'weight') {
-      if (selectedCategory === 'Gold') setBaseRate(rates.gold.k24);
-      else if (selectedCategory === 'Silver') setBaseRate(rates.silver.p999);
-      else setBaseRate(0);
-    } else if (mode === 'piece') {
-      setBaseRate(0);
+    if (selectedVariant) {
+      if (selectedVariant.type === 'weight' && selectedVariant.metal && selectedVariant.purity) {
+        const metalRates = rates[selectedVariant.metal];
+        const purityRate = (metalRates as any)[selectedVariant.purity] || 0;
+        setBaseRate(purityRate);
+        setMakingCharges(selectedVariant.makingCharge || 0);
+        setMakingChargeType(selectedVariant.makingChargeType || 'fixed');
+      } else if (selectedVariant.type === 'piece') {
+        setBaseRate(selectedVariant.price || 0);
+        setMakingCharges(0);
+      } else {
+        setBaseRate(0);
+        setMakingCharges(0);
+      }
     }
-  }, [selectedCategory, rates, mode]);
+  }, [selectedVariant, rates]);
 
   const calculate = () => {
-    const subtotal = (baseRate * quantity) + makingCharges;
+    const metalVal = baseRate * quantity;
+    const makingVal = makingChargeType === 'fixed' ? makingCharges : (metalVal * makingCharges / 100);
+    const subtotal = metalVal + makingVal;
+    
+    // Fixed 3% GST logic
     const gstAmount = subtotal * 0.03;
     const cgst = gstAmount / 2;
     const sgst = gstAmount / 2;
     const total = subtotal + gstAmount;
 
-    return { subtotal, cgst, sgst, total };
+    return { subtotal, cgst, sgst, total, gstAmount };
   };
 
   const { subtotal, cgst, sgst, total } = calculate();
@@ -53,16 +71,17 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
   const handleAdd = () => {
     const itemData: CartItem = {
       id: Math.random().toString(36).substr(2, 9),
-      name: selectedItem,
-      category: selectedCategory,
+      productId: product.id,
+      name: product.name,
+      category: categories.find(c => c.id === product.categoryId)?.name || 'Misc',
       quantity,
-      unit: mode === 'weight' ? 'grams' : 'pieces',
+      unit: activeTab === 'weight' ? 'grams' : 'pieces',
       baseRate,
       discount1: 0,
       discount2: 0,
-      valueAddition: 0,
+      valueAddition: makingChargeType === 'percent' ? makingCharges : 0,
       gstType: 'Local',
-      hsnCode: selectedCategory === 'Silver' ? '7114' : '7113',
+      hsnCode: selectedVariant?.hsn || '7113',
       subtotal,
       cgst,
       sgst,
@@ -81,16 +100,16 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
         <DialogHeader className="pb-2 border-b border-border/50">
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Gem className="h-5 w-5 text-accent" />
-            <span className="uppercase font-black text-sm tracking-tighter">{selectedItem}</span>
+            <span className="uppercase font-black text-sm tracking-tighter">{product.name}</span>
           </DialogTitle>
         </DialogHeader>
 
-        <Tabs defaultValue="weight" className="w-full mt-2" onValueChange={(v) => setMode(v as SelectionMode)}>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full mt-2">
           <TabsList className="grid grid-cols-3 h-12 glass-card bg-zinc-900/50">
-            <TabsTrigger value="weight" className="text-[10px] uppercase font-bold flex flex-col gap-1">
+            <TabsTrigger value="weight" disabled={!availableVariantTypes.includes('weight')} className="text-[10px] uppercase font-bold flex flex-col gap-1">
               <Weight className="h-3 w-3" /> Weight
             </TabsTrigger>
-            <TabsTrigger value="piece" className="text-[10px] uppercase font-bold flex flex-col gap-1">
+            <TabsTrigger value="piece" disabled={!availableVariantTypes.includes('piece')} className="text-[10px] uppercase font-bold flex flex-col gap-1">
               <Package className="h-3 w-3" /> Piece
             </TabsTrigger>
             <TabsTrigger value="custom" className="text-[10px] uppercase font-bold flex flex-col gap-1">
@@ -101,46 +120,59 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rate (₹)</Label>
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Market Rate (₹)</Label>
                 <Input 
                   type="number" 
                   value={baseRate || ''} 
                   onChange={(e) => setBaseRate(Number(e.target.value))} 
                   className="font-mono text-highlight bg-secondary/20"
-                  placeholder="0.00"
                 />
               </div>
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-                  {mode === 'weight' ? 'Weight (g)' : 'Quantity'}
+                  {activeTab === 'weight' ? 'Weight (g)' : 'Quantity'}
                 </Label>
                 <Input 
                   type="number" 
                   value={quantity || ''} 
                   onChange={(e) => setQuantity(Number(e.target.value))} 
                   className="font-mono bg-secondary/20"
-                  placeholder="0"
                 />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Making Charges (₹)</Label>
-              <Input 
-                type="number" 
-                value={makingCharges || ''} 
-                onChange={(e) => setMakingCharges(Number(e.target.value))} 
-                className="font-mono bg-secondary/20"
-                placeholder="0.00"
-              />
-            </div>
-
-            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground">Estimate</span>
-                <span className="text-[10px] font-mono">GST (3%) Inc.</span>
+            {activeTab === 'weight' && (
+              <div className="p-3 rounded-lg bg-secondary/10 border border-border/30 space-y-3">
+                <div className="flex justify-between items-center">
+                   <Label className="text-[10px] uppercase font-bold text-muted-foreground">Making Charges</Label>
+                   <div className="flex bg-background/50 rounded p-0.5">
+                     <button 
+                       onClick={() => setMakingChargeType('fixed')}
+                       className={cn("px-2 py-1 text-[8px] font-black rounded", makingChargeType === 'fixed' ? "bg-accent text-accent-foreground" : "text-muted-foreground")}
+                     >FIXED</button>
+                     <button 
+                       onClick={() => setMakingChargeType('percent')}
+                       className={cn("px-2 py-1 text-[8px] font-black rounded", makingChargeType === 'percent' ? "bg-accent text-accent-foreground" : "text-muted-foreground")}
+                     >%</button>
+                   </div>
+                </div>
+                <Input 
+                  type="number" 
+                  value={makingCharges || ''} 
+                  onChange={(e) => setMakingCharges(Number(e.target.value))} 
+                  className="font-mono bg-secondary/20 text-accent text-lg h-10"
+                />
               </div>
-              <div className="text-2xl font-black text-highlight text-right">
+            )}
+
+            <div className="p-4 rounded-xl bg-highlight/10 border border-highlight/20 shadow-inner">
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-[10px] uppercase font-black text-muted-foreground flex items-center gap-1">
+                  <ShieldCheck className="h-3 w-3 text-green-400" /> Invoice Estimate
+                </span>
+                <span className="text-[10px] font-black text-accent">GST 3% INC</span>
+              </div>
+              <div className="text-3xl font-black text-highlight text-right tabular-nums">
                 ₹{Math.round(total).toLocaleString()}
               </div>
             </div>
@@ -148,8 +180,10 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
         </Tabs>
 
         <DialogFooter className="flex-row gap-2 pt-2 border-t border-border/50">
-          <Button variant="outline" onClick={onClose} className="flex-1 h-10 text-xs font-bold">DISCARD</Button>
-          <Button onClick={handleAdd} className="flex-1 h-10 bg-accent text-accent-foreground font-black text-xs">ADD TO CART</Button>
+          <Button variant="outline" onClick={onClose} className="flex-1 h-12 text-xs font-bold">DISCARD</Button>
+          <Button onClick={handleAdd} className="flex-[2] h-12 bg-accent text-accent-foreground font-black text-xs shadow-lg shadow-accent/20">
+            CONFIRM & ADD TO CART
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

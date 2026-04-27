@@ -16,7 +16,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function LeadAndPartyDetailsPage() {
   const router = useRouter();
-  const { leads, draft, clearCart, updateLeadStatus, addLead, cart } = useAppContext();
+  const { leads, draft, completeSale, updateLeadStatus, addLead, cart } = useAppContext();
   
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [partyDetails, setPartyDetails] = useState({
@@ -68,11 +68,9 @@ export default function LeadAndPartyDetailsPage() {
       return;
     }
 
-    // Finalization Logic
     let leadId = selectedLead?.id;
 
     if (!leadId) {
-      // Create a new lead as fallback if none selected
       leadId = addLead({
         customerName: partyDetails.name,
         mobile: partyDetails.mobile,
@@ -92,7 +90,6 @@ export default function LeadAndPartyDetailsPage() {
       });
     }
 
-    // Mark as WON and update with full party details
     updateLeadStatus(leadId, 'Won', {
       ...partyDetails,
       customerName: partyDetails.name,
@@ -100,18 +97,16 @@ export default function LeadAndPartyDetailsPage() {
     });
 
     toast({
-      title: "Transaction Finalized",
-      description: `Invoice #INV-${Math.floor(Math.random() * 9000) + 1000} generated. Printing...`,
+      title: "Sale Finalized",
+      description: `Invoice generated. Inventory updated.`,
     });
     
-    // Clear and Redirect
-    clearCart();
-    router.push('/billing'); // Back to start of billing for next customer
+    completeSale(); // This clears cart AND reduces stock
+    router.push('/billing');
   };
 
   return (
     <div className="fixed inset-0 bg-background flex flex-col overflow-hidden safe-bottom">
-      {/* Fixed Header */}
       <header className="px-4 py-3 border-b border-border bg-card flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8">
@@ -120,27 +115,23 @@ export default function LeadAndPartyDetailsPage() {
           <h1 className="text-lg font-bold">Party Details</h1>
         </div>
         <div className="text-[10px] font-black uppercase text-accent tracking-widest">
-          Step 3: Finalize
+          Final Settlement
         </div>
       </header>
 
-      {/* Main Form Area */}
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-6 pb-24">
-          
-          {/* Section: Lead Selection */}
           <section className="space-y-3">
             <div className="flex justify-between items-center px-1">
               <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
-                <Search className="h-3 w-3" /> Select Pending Lead
+                <Search className="h-3 w-3" /> Link Existing Lead
               </h2>
-              <span className="text-[10px] text-accent font-bold">{pendingLeads.length} PENDING</span>
             </div>
             
             <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
               {pendingLeads.length === 0 ? (
                 <div className="w-full text-center py-4 bg-secondary/10 rounded-lg text-[10px] text-muted-foreground italic">
-                  No active leads - Proceed as New Party
+                  No pending leads - Processing as New Party
                 </div>
               ) : (
                 pendingLeads.map((lead) => (
@@ -164,10 +155,9 @@ export default function LeadAndPartyDetailsPage() {
 
           <Separator className="bg-border/30" />
 
-          {/* Section: Basic Details */}
           <section className="space-y-4">
             <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
-              <User className="h-3 w-3 text-highlight" /> Basic Information
+              <User className="h-3 w-3 text-highlight" /> KYC & Identity
             </h2>
             <div className="grid grid-cols-1 gap-4">
               <div className="space-y-1.5">
@@ -175,8 +165,8 @@ export default function LeadAndPartyDetailsPage() {
                 <Input 
                   value={partyDetails.name}
                   onChange={(e) => setPartyDetails({...partyDetails, name: e.target.value})}
-                  className="bg-secondary/20 h-10 border-none focus-visible:ring-1 focus-visible:ring-highlight"
-                  placeholder="Enter full name"
+                  className="bg-secondary/20 h-11 border-none font-bold"
+                  placeholder="Full Name"
                 />
               </div>
               <div className="space-y-1.5">
@@ -185,25 +175,24 @@ export default function LeadAndPartyDetailsPage() {
                   type="tel"
                   value={partyDetails.mobile}
                   onChange={(e) => setPartyDetails({...partyDetails, mobile: e.target.value})}
-                  className="bg-secondary/20 h-10 border-none focus-visible:ring-1 focus-visible:ring-highlight font-mono"
-                  placeholder="10-digit mobile"
+                  className="bg-secondary/20 h-11 border-none font-mono"
+                  placeholder="10-digit number"
                 />
               </div>
             </div>
           </section>
 
-          {/* Section: Address Details */}
           <section className="space-y-4">
             <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-accent" /> Address / Location
+              <MapPin className="h-3 w-3 text-accent" /> Address
             </h2>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">House / Flat No.</Label>
+              <div className="col-span-2 space-y-1.5">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Address Line 1</Label>
                 <Input 
-                  value={partyDetails.houseNo}
-                  onChange={(e) => setPartyDetails({...partyDetails, houseNo: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none"
+                  value={partyDetails.addressLine1}
+                  onChange={(e) => setPartyDetails({...partyDetails, addressLine1: e.target.value})}
+                  className="bg-secondary/20 h-10 border-none"
                 />
               </div>
               <div className="space-y-1.5">
@@ -211,41 +200,7 @@ export default function LeadAndPartyDetailsPage() {
                 <Input 
                   value={partyDetails.city}
                   onChange={(e) => setPartyDetails({...partyDetails, city: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none"
-                />
-              </div>
-              <div className="col-span-2 space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Address Line 1</Label>
-                <Input 
-                  value={partyDetails.addressLine1}
-                  onChange={(e) => setPartyDetails({...partyDetails, addressLine1: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none"
-                />
-              </div>
-              <div className="col-span-2 space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Address Line 2</Label>
-                <Input 
-                  value={partyDetails.addressLine2}
-                  onChange={(e) => setPartyDetails({...partyDetails, addressLine2: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Section: Identity Details */}
-          <section className="space-y-4">
-            <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
-              <CreditCard className="h-3 w-3 text-green-400" /> Identity Verification
-            </h2>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Aadhaar Card</Label>
-                <Input 
-                  value={partyDetails.aadhaar}
-                  onChange={(e) => setPartyDetails({...partyDetails, aadhaar: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none font-mono"
-                  placeholder="Last 4 digits"
+                  className="bg-secondary/20 h-10 border-none"
                 />
               </div>
               <div className="space-y-1.5">
@@ -253,24 +208,8 @@ export default function LeadAndPartyDetailsPage() {
                 <Input 
                   value={partyDetails.pan}
                   onChange={(e) => setPartyDetails({...partyDetails, pan: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none font-mono"
+                  className="bg-secondary/20 h-10 border-none font-mono"
                   placeholder="ABCDE1234F"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Passport No.</Label>
-                <Input 
-                  value={partyDetails.passport}
-                  onChange={(e) => setPartyDetails({...partyDetails, passport: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none font-mono"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Other ID</Label>
-                <Input 
-                  value={partyDetails.otherId}
-                  onChange={(e) => setPartyDetails({...partyDetails, otherId: e.target.value})}
-                  className="bg-secondary/20 h-9 border-none"
                 />
               </div>
             </div>
@@ -278,20 +217,19 @@ export default function LeadAndPartyDetailsPage() {
         </div>
       </ScrollArea>
 
-      {/* Fixed Footer */}
       <footer className="bg-card border-t border-border p-3 flex gap-3 z-50 shadow-2xl">
         <Button 
           variant="outline" 
-          className="flex-1 font-bold text-xs h-11 border-muted-foreground/30" 
+          className="flex-1 font-bold h-12" 
           onClick={() => router.back()}
         >
-          <ChevronLeft className="mr-1 h-4 w-4" /> PAYMENTS
+          REVISE
         </Button>
         <Button 
-          className="flex-[2] bg-green-600 hover:bg-green-700 text-white font-black text-xs h-11 shadow-lg shadow-green-900/40"
+          className="flex-[2] bg-green-600 hover:bg-green-700 text-white font-black text-sm h-12 shadow-lg shadow-green-900/40"
           onClick={handleFinalize}
         >
-          COMPLETE & PRINT <CheckCircle2 className="ml-2 h-4 w-4" />
+          COMPLETE SALE <CheckCircle2 className="ml-2 h-5 w-5" />
         </Button>
       </footer>
     </div>

@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState } from 'react';
-import { useAppContext } from '@/lib/store/app-context';
+import { useAppContext, Product } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Trash2, ChevronLeft, ChevronRight, Package, ShoppingCart } from 'lucide-react';
@@ -9,27 +10,19 @@ import { ItemCalculatorPopup } from '@/components/billing/ItemCalculatorPopup';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
-const inventory = {
-  Favourite: ['Ring', 'Chain', 'Necklace'],
-  Gold: ['Ring', 'Chain', 'Necklace', 'Bangles', 'Bracelet', 'Pendant', 'Bali', 'Tops'],
-  Silver: ['Payal', 'Bichiya', 'Ring', 'Chain', 'Coin', 'Idol'],
-  Artificial: ['Tops', 'Necklace Set', 'Ring', 'Bangles'],
-  MMTC: ['Gold Coin', 'Silver Coin'],
-  Others: ['Repair', 'Polishing', 'Custom Order'],
-};
-
 export default function CartUpdationPage() {
   const router = useRouter();
-  const { cart, removeFromCart } = useAppContext();
-  const [selectedCategory, setSelectedCategory] = useState<keyof typeof inventory>('Gold');
-  const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const { cart, removeFromCart, categories, products } = useAppContext();
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(categories[0]?.id || '');
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
 
-  const handleItemSelect = (item: string) => {
-    setSelectedItem(item);
+  const handleProductSelect = (product: Product) => {
+    setSelectedProduct(product);
     setIsCalculatorOpen(true);
   };
 
+  const filteredProducts = products.filter(p => p.categoryId === selectedCategoryId);
   const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
 
   return (
@@ -39,7 +32,7 @@ export default function CartUpdationPage() {
         <div className="px-4 py-2 flex justify-between items-center border-b border-border/50">
           <div className="flex items-center gap-2">
             <ShoppingCart className="h-4 w-4 text-accent" />
-            <span className="text-xs font-black uppercase tracking-tighter">Current Cart</span>
+            <span className="text-xs font-black uppercase tracking-tighter">POS Terminal</span>
           </div>
           <div className="text-right">
             <span className="text-[10px] font-bold text-muted-foreground uppercase mr-2">Total:</span>
@@ -64,7 +57,7 @@ export default function CartUpdationPage() {
               {cart.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="h-32 text-center text-xs text-muted-foreground italic">
-                    No items selected
+                    Cart is empty - select items below
                   </TableCell>
                 </TableRow>
               ) : (
@@ -73,8 +66,8 @@ export default function CartUpdationPage() {
                     <TableCell className="px-2 py-3 font-mono text-muted-foreground">{index + 1}</TableCell>
                     <TableCell className="px-2 py-3 font-bold truncate max-w-[80px]">{item.name}</TableCell>
                     <TableCell className="px-2 py-3 text-center">{item.quantity}{item.unit === 'grams' ? 'g' : 'p'}</TableCell>
-                    <TableCell className="px-2 py-3 text-right font-mono">₹{item.baseRate}</TableCell>
-                    <TableCell className="px-2 py-3 text-right font-mono text-[10px]">₹{Math.round(item.cgst + item.sgst)}</TableCell>
+                    <TableCell className="px-2 py-3 text-right font-mono">₹{item.baseRate.toLocaleString()}</TableCell>
+                    <TableCell className="px-2 py-3 text-right font-mono text-[10px]">₹{Math.round(item.cgst + item.sgst).toLocaleString()}</TableCell>
                     <TableCell className="px-2 py-3 text-right font-bold text-accent">₹{Math.round(item.total).toLocaleString()}</TableCell>
                     <TableCell className="px-2 py-3 text-right">
                       <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id)} className="h-6 w-6 text-destructive">
@@ -91,35 +84,41 @@ export default function CartUpdationPage() {
 
       {/* Bottom 40%: Selection Panel */}
       <div className="h-[40%] flex overflow-hidden">
-        {/* Left: Categories (30%) */}
+        {/* Left: Categories (35%) */}
         <div className="w-[35%] border-r border-border bg-zinc-900/50 flex flex-col overflow-y-auto no-scrollbar">
-          {(Object.keys(inventory) as Array<keyof typeof inventory>).map((cat) => (
+          {categories.map((cat) => (
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
+              key={cat.id}
+              onClick={() => setSelectedCategoryId(cat.id)}
               className={cn(
                 "py-4 px-3 text-[10px] font-black uppercase tracking-wider text-left border-b border-border/30 transition-colors",
-                selectedCategory === cat 
+                selectedCategoryId === cat.id 
                   ? "bg-primary text-white" 
                   : "bg-transparent text-muted-foreground active:bg-white/5"
               )}
             >
-              {cat}
+              {cat.name}
             </button>
           ))}
         </div>
 
-        {/* Right: Subcategories (70%) */}
+        {/* Right: Products (65%) */}
         <div className="flex-1 p-2 grid grid-cols-2 gap-2 overflow-y-auto content-start">
-          {inventory[selectedCategory].map((item) => (
+          {filteredProducts.map((prod) => (
             <Button
-              key={item}
+              key={prod.id}
               variant="outline"
-              className="h-14 flex flex-col gap-1 glass-card border-border/50 hover:border-accent/50"
-              onClick={() => handleItemSelect(item)}
+              className={cn(
+                "h-14 flex flex-col gap-1 glass-card border-border/50 hover:border-accent/50",
+                prod.stock <= 0 && "opacity-50 grayscale pointer-events-none"
+              )}
+              onClick={() => handleProductSelect(prod)}
             >
-              <Package className="h-3 w-3 text-accent" />
-              <span className="text-[10px] font-bold uppercase">{item}</span>
+              <div className="flex justify-between w-full px-1">
+                <Package className="h-3 w-3 text-accent" />
+                <span className="text-[7px] font-black text-muted-foreground">S:{prod.stock}</span>
+              </div>
+              <span className="text-[10px] font-bold uppercase truncate w-full text-center">{prod.name}</span>
             </Button>
           ))}
         </div>
@@ -128,26 +127,25 @@ export default function CartUpdationPage() {
       {/* Footer */}
       <footer className="h-14 bg-card border-t border-border flex items-center px-4 gap-3 z-50">
         <Button variant="outline" className="flex-1 h-10 text-xs font-bold" onClick={() => router.push('/')}>
-          <ChevronLeft className="mr-2 h-4 w-4" /> BACK
+          <ChevronLeft className="mr-2 h-4 w-4" /> DASHBOARD
         </Button>
         <Button 
           className="flex-1 h-10 bg-highlight text-black hover:bg-highlight/90 font-black text-xs"
           onClick={() => router.push('/billing/details')}
           disabled={cart.length === 0}
         >
-          NEXT <ChevronRight className="ml-2 h-4 w-4" />
+          REVIEW CART <ChevronRight className="ml-2 h-4 w-4" />
         </Button>
       </footer>
 
-      {selectedItem && (
+      {selectedProduct && (
         <ItemCalculatorPopup
           isOpen={isCalculatorOpen}
           onClose={() => {
             setIsCalculatorOpen(false);
-            setSelectedItem(null);
+            setSelectedProduct(null);
           }}
-          selectedCategory={selectedCategory}
-          selectedItem={selectedItem}
+          product={selectedProduct}
         />
       )}
     </div>
