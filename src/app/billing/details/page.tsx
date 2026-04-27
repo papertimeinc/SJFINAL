@@ -77,7 +77,7 @@ export default function DetailedBillingPage() {
           <h1 className="text-lg font-bold">Detailed Billing</h1>
         </div>
         <div className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
-          Transaction Review
+          Step 2 of 4
         </div>
       </header>
 
@@ -149,12 +149,15 @@ export default function DetailedBillingPage() {
       </div>
 
       {/* Footer Nav */}
-      <footer className="h-16 px-4 py-3 flex gap-4 bg-background border-t border-border">
-        <Button variant="outline" className="flex-1 font-bold" onClick={() => router.back()}>
-          <ChevronLeft className="mr-2 h-4 w-4" /> REVISE CART
+      <footer className="h-16 px-4 py-3 flex gap-3 bg-card border-t border-border shrink-0 z-50">
+        <Button variant="outline" className="flex-1 font-bold h-11 text-xs" onClick={() => router.back()}>
+          <ChevronLeft className="mr-2 h-4 w-4" /> BACK
         </Button>
-        <Button className="flex-1 bg-highlight text-black hover:bg-highlight/90 font-black" onClick={() => router.push('/billing/checkout')}>
-          SETTLE <ChevronRight className="ml-2 h-4 w-4" />
+        <Button 
+          className="flex-1 bg-highlight text-black hover:bg-highlight/90 font-black h-11 text-xs" 
+          onClick={() => router.push('/billing/checkout')}
+        >
+          NEXT <ChevronRight className="ml-2 h-4 w-4" />
         </Button>
       </footer>
 
@@ -177,7 +180,6 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
 }) {
   if (!item) return null;
 
-  // Local derived state for UI responsiveness
   const { subtotalBeforeGst, gstTotal, finalTotal } = useMemo(() => {
     const base = item.baseRate * item.quantity;
     const afterDisc1 = base * (1 - item.discount1 / 100);
@@ -194,21 +196,18 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
 
   const updateFields = (updates: Partial<CartItem>) => {
     const newItem = { ...item, ...updates };
-    
-    // Recalculate internals
     const base = newItem.baseRate * newItem.quantity;
     const afterDisc1 = base * (1 - newItem.discount1 / 100);
     const afterDisc2 = afterDisc1 * (1 - newItem.discount2 / 100);
     const afterVA = afterDisc2 * (1 + newItem.valueAddition / 100);
     const net = afterVA + newItem.roundOff;
     const gst = net * 0.03;
-    
     const gstComponents = calculateGstComponents(gst, newItem.gstType);
     
     setEditingItem({
       ...newItem,
       ...gstComponents,
-      subtotal: afterVA, // subtotal in our store usually means before roundOff and tax
+      subtotal: afterVA,
       total: net + gst
     });
   };
@@ -224,17 +223,11 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
   };
 
   const handleTotalOverride = (val: number) => {
-    // Back calculate from total
-    // Total = (Net + RoundOff) * 1.03
-    // Net + RoundOff = Total / 1.03
     const desiredNetAmount = val / 1.03;
-    
-    // Calculate current net before roundoff
     const base = item.baseRate * item.quantity;
     const afterDisc1 = base * (1 - item.discount1 / 100);
     const afterDisc2 = afterDisc1 * (1 - item.discount2 / 100);
     const currentPriceAfterVA = afterDisc2 * (1 + item.valueAddition / 100);
-    
     const neededRoundOff = desiredNetAmount - currentPriceAfterVA;
     updateFields({ roundOff: neededRoundOff });
   };
@@ -249,7 +242,6 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-4 py-4 pr-1">
-          {/* Base Params */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rate (₹)</Label>
@@ -271,7 +263,6 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
             </div>
           </div>
 
-          {/* Discounts */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Discount 1 (%)</Label>
@@ -293,7 +284,6 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
             </div>
           </div>
 
-          {/* Value Addition and Round Off */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">VA (%)</Label>
@@ -317,7 +307,6 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
 
           <Separator className="bg-border/30" />
 
-          {/* GST Type */}
           <div className="space-y-3">
             <Label className="text-[10px] uppercase font-bold text-muted-foreground">GST Structure (Fixed 3%)</Label>
             <RadioGroup 
@@ -340,7 +329,6 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
             </RadioGroup>
           </div>
 
-          {/* Calculation Display */}
           <div className="bg-secondary/30 p-3 rounded-lg space-y-2">
             <div className="flex justify-between items-center text-[10px]">
               <span className="text-muted-foreground">Subtotal before Tax</span>
@@ -354,7 +342,7 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
                 <Label className="text-[10px] uppercase font-black text-accent flex items-center gap-1">
-                  Final Total (Editable) <Info className="h-3 w-3" />
+                  Final Total <Info className="h-3 w-3" />
                 </Label>
                 <span className="text-[10px] text-muted-foreground font-mono">₹{Math.round(finalTotal).toLocaleString()}</span>
               </div>
@@ -380,9 +368,9 @@ function AlterItemPopup({ item, onClose, onSave, setEditingItem }: {
           })} className="h-10 w-10">
             <RotateCcw className="h-4 w-4" />
           </Button>
-          <Button variant="outline" className="flex-1" onClick={onClose}>DISCARD</Button>
+          <Button variant="outline" className="flex-1" onClick={onClose}>CANCEL</Button>
           <Button className="flex-1 bg-accent text-accent-foreground font-bold" onClick={onSave}>
-            <Save className="mr-2 h-4 w-4" /> UPDATE
+            UPDATE
           </Button>
         </DialogFooter>
       </DialogContent>

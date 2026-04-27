@@ -44,8 +44,8 @@ export default function LeadAndPartyDetailsPage() {
       mobile: lead.mobile,
     }));
     toast({
-      title: "Lead Selected",
-      description: `Linked transaction to ${lead.customerName}`,
+      title: "Lead Linked",
+      description: `Transaction attached to ${lead.customerName}`,
     });
   };
 
@@ -74,7 +74,7 @@ export default function LeadAndPartyDetailsPage() {
       leadId = addLead({
         customerName: partyDetails.name,
         mobile: partyDetails.mobile,
-        need: cart[0]?.name || 'Direct Walk-in',
+        need: cart[0]?.name || 'Direct Sale',
         quantity: cart.reduce((acc, i) => acc + i.quantity, 0),
         amount: draft?.finalPayable || 0,
         cashier: 'Anita',
@@ -97,11 +97,11 @@ export default function LeadAndPartyDetailsPage() {
     });
 
     toast({
-      title: "Sale Finalized",
-      description: `Invoice generated. Inventory updated.`,
+      title: "Sale Complete",
+      description: `Invoice finalized. Stock updated.`,
     });
     
-    completeSale(); // This clears cart AND reduces stock
+    completeSale();
     router.push('/billing');
   };
 
@@ -115,23 +115,21 @@ export default function LeadAndPartyDetailsPage() {
           <h1 className="text-lg font-bold">Party Details</h1>
         </div>
         <div className="text-[10px] font-black uppercase text-accent tracking-widest">
-          Final Settlement
+          Final Step
         </div>
       </header>
 
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-6 pb-24">
           <section className="space-y-3">
-            <div className="flex justify-between items-center px-1">
-              <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
-                <Search className="h-3 w-3" /> Link Existing Lead
-              </h2>
-            </div>
+            <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
+              <Search className="h-3 w-3" /> Link Pending Lead
+            </h2>
             
             <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
               {pendingLeads.length === 0 ? (
                 <div className="w-full text-center py-4 bg-secondary/10 rounded-lg text-[10px] text-muted-foreground italic">
-                  No pending leads - Processing as New Party
+                  No pending leads found
                 </div>
               ) : (
                 pendingLeads.map((lead) => (
@@ -157,7 +155,7 @@ export default function LeadAndPartyDetailsPage() {
 
           <section className="space-y-4">
             <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
-              <User className="h-3 w-3 text-highlight" /> KYC & Identity
+              <User className="h-3 w-3 text-highlight" /> Personal Info
             </h2>
             <div className="grid grid-cols-1 gap-4">
               <div className="space-y-1.5">
@@ -184,7 +182,7 @@ export default function LeadAndPartyDetailsPage() {
 
           <section className="space-y-4">
             <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-accent" /> Address
+              <MapPin className="h-3 w-3 text-accent" /> Address & KYC
             </h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 space-y-1.5">
@@ -217,19 +215,19 @@ export default function LeadAndPartyDetailsPage() {
         </div>
       </ScrollArea>
 
-      <footer className="bg-card border-t border-border p-3 flex gap-3 z-50 shadow-2xl">
+      <footer className="h-16 bg-card border-t border-border p-3 flex gap-3 z-50 shrink-0">
         <Button 
           variant="outline" 
-          className="flex-1 font-bold h-12" 
+          className="flex-1 font-bold h-11 text-xs" 
           onClick={() => router.back()}
         >
-          REVISE
+          <ChevronLeft className="mr-2 h-4 w-4" /> BACK
         </Button>
         <Button 
-          className="flex-[2] bg-green-600 hover:bg-green-700 text-white font-black text-sm h-12 shadow-lg shadow-green-900/40"
+          className="flex-[2] bg-green-600 hover:bg-green-700 text-white font-black h-11 text-xs shadow-lg"
           onClick={handleFinalize}
         >
-          COMPLETE SALE <CheckCircle2 className="ml-2 h-5 w-5" />
+          FINALIZE SALE <CheckCircle2 className="ml-2 h-4 w-4" />
         </Button>
       </footer>
     </div>

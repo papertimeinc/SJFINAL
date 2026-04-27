@@ -27,9 +27,9 @@ export default function CartUpdationPage() {
 
   return (
     <div className="fixed inset-0 bg-background flex flex-col overflow-hidden safe-bottom">
-      {/* Top 60%: Cart Table */}
-      <div className="h-[60%] flex flex-col border-b border-border bg-card/20">
-        <div className="px-4 py-2 flex justify-between items-center border-b border-border/50">
+      {/* Top Section: Cart Table */}
+      <div className="flex-1 min-h-0 flex flex-col border-b border-border bg-card/20">
+        <div className="px-4 py-2 flex justify-between items-center border-b border-border/50 bg-card">
           <div className="flex items-center gap-2">
             <ShoppingCart className="h-4 w-4 text-accent" />
             <span className="text-xs font-black uppercase tracking-tighter">POS Terminal</span>
@@ -82,8 +82,8 @@ export default function CartUpdationPage() {
         </div>
       </div>
 
-      {/* Bottom 40%: Selection Panel */}
-      <div className="h-[40%] flex overflow-hidden">
+      {/* Middle Section: Selection Panel */}
+      <div className="h-[40%] flex overflow-hidden border-t border-border/50">
         {/* Left: Categories (35%) */}
         <div className="w-[35%] border-r border-border bg-zinc-900/50 flex flex-col overflow-y-auto no-scrollbar">
           {categories.map((cat) => (
@@ -103,7 +103,7 @@ export default function CartUpdationPage() {
         </div>
 
         {/* Right: Products (65%) */}
-        <div className="flex-1 p-2 grid grid-cols-2 gap-2 overflow-y-auto content-start">
+        <div className="flex-1 p-2 grid grid-cols-2 gap-2 overflow-y-auto content-start bg-background/50">
           {filteredProducts.map((prod) => (
             <Button
               key={prod.id}
@@ -124,17 +124,17 @@ export default function CartUpdationPage() {
         </div>
       </div>
 
-      {/* Footer */}
-      <footer className="h-14 bg-card border-t border-border flex items-center px-4 gap-3 z-50">
-        <Button variant="outline" className="flex-1 h-10 text-xs font-bold" onClick={() => router.push('/')}>
+      {/* Footer Nav */}
+      <footer className="h-16 bg-card border-t border-border flex items-center px-4 gap-3 z-50 shrink-0">
+        <Button variant="outline" className="flex-1 h-11 text-xs font-bold" onClick={() => router.push('/')}>
           <ChevronLeft className="mr-2 h-4 w-4" /> DASHBOARD
         </Button>
         <Button 
-          className="flex-1 h-10 bg-highlight text-black hover:bg-highlight/90 font-black text-xs"
+          className="flex-1 h-11 bg-highlight text-black hover:bg-highlight/90 font-black text-xs"
           onClick={() => router.push('/billing/details')}
           disabled={cart.length === 0}
         >
-          REVIEW CART <ChevronRight className="ml-2 h-4 w-4" />
+          NEXT <ChevronRight className="ml-2 h-4 w-4" />
         </Button>
       </footer>
 
