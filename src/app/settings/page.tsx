@@ -195,7 +195,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
                 <Label className="text-[10px] uppercase font-bold text-muted-foreground">Initial Stock</Label>
                 <Input 
                   type="number" 
-                  value={formData.stock} 
+                  value={formData.stock || 0} 
                   onChange={(e) => setFormData({...formData, stock: parseInt(e.target.value) || 0})}
                   className="bg-secondary/20 h-10 border-none"
                 />
@@ -205,7 +205,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Product Name</Label>
               <Input 
-                value={formData.name} 
+                value={formData.name || ''} 
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
                 placeholder="e.g. Traditional Wedding Ring"
                 className="bg-secondary/20 h-12 border-none text-lg font-bold"
@@ -248,7 +248,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
                       </div>
                       <div className="space-y-1">
                         <Label className="text-[8px] uppercase font-bold text-muted-foreground">HSN Code</Label>
-                        <Input value={variant.hsn} onChange={(e) => updateVariant(variant.id, {hsn: e.target.value})} className="h-8 text-xs bg-background/50" />
+                        <Input value={variant.hsn || ''} onChange={(e) => updateVariant(variant.id, {hsn: e.target.value})} className="h-8 text-xs bg-background/50" />
                       </div>
                     </div>
 
@@ -268,7 +268,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
                         </div>
                         <div className="space-y-1">
                           <Label className="text-[8px] uppercase font-bold text-muted-foreground">Purity</Label>
-                          <Input value={variant.purity} onChange={(e) => updateVariant(variant.id, {purity: e.target.value})} className="h-8 text-xs bg-background/50" placeholder="k22 / p999" />
+                          <Input value={variant.purity || ''} onChange={(e) => updateVariant(variant.id, {purity: e.target.value})} className="h-8 text-xs bg-background/50" placeholder="k22 / p999" />
                         </div>
                       </div>
                     )}
@@ -276,7 +276,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
                     {variant.type === 'piece' && (
                       <div className="space-y-1">
                         <Label className="text-[8px] uppercase font-bold text-muted-foreground">Fixed Price (₹)</Label>
-                        <Input type="number" value={variant.price} onChange={(e) => updateVariant(variant.id, {price: parseFloat(e.target.value) || 0})} className="h-8 text-xs bg-background/50" />
+                        <Input type="number" value={variant.price || ''} onChange={(e) => updateVariant(variant.id, {price: parseFloat(e.target.value) || 0})} className="h-8 text-xs bg-background/50" />
                       </div>
                     )}
                   </div>
