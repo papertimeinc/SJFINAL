@@ -16,24 +16,26 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const STAFF_DATA = {
-  receptionists: ['Meera', 'Anjali', 'Kiran'],
-  consultants: ['Amit', 'Sanjay', 'Raj'],
-  srSalesmen: ['Suresh', 'Vikram', 'Mahesh'],
-  jrSalesmen: ['Rahul', 'Sameer', 'Vijay'],
-  relationshipManagers: ['Priya', 'Nisha', 'Ritu'],
+  receptionists: ['Meera', 'Anjali', 'Kiran', 'None'],
+  consultants: ['Amit', 'Sanjay', 'Raj', 'None'],
+  srSalesmen: ['Suresh', 'Vikram', 'Mahesh', 'None'],
+  jrSalesmen: ['Rahul', 'Sameer', 'Vijay', 'None'],
+  relationshipManagers: ['Priya', 'Nisha', 'Ritu', 'None'],
   pos: Array.from({ length: 10 }, (_, i) => `POS ${i + 1}`),
 };
 
 const leadSchema = z.object({
-  customerName: z.string().min(2, "Required"),
-  mobile: z.string().regex(/^[0-9]{10}$/, "10 digit number required"),
-  need: z.string().min(1, "Required"),
-  receptionist: z.string().min(1, "Required"),
-  consultant: z.string().min(1, "Required"),
-  srSalesman: z.string().min(1, "Required"),
-  jrSalesman: z.string().min(1, "Required"),
-  relationshipManager: z.string().min(1, "Required"),
-  pos: z.string().min(1, "Required"),
+  customerName: z.string().optional(),
+  mobile: z.string().refine((val) => val === "" || /^[0-9]{10}$/.test(val), {
+    message: "10 digit number required or leave empty",
+  }).optional(),
+  need: z.string().min(1, "Requirement is required"),
+  receptionist: z.string().optional(),
+  consultant: z.string().optional(),
+  srSalesman: z.string().optional(),
+  jrSalesman: z.string().optional(),
+  relationshipManager: z.string().optional(),
+  pos: z.string().optional(),
 });
 
 type LeadFormValues = z.infer<typeof leadSchema>;
@@ -76,19 +78,19 @@ export default function NewLeadPage() {
 
   function onSubmit(values: LeadFormValues) {
     addLead({
-      customerName: values.customerName,
-      mobile: values.mobile,
+      customerName: values.customerName || 'Anonymous',
+      mobile: values.mobile || '0000000000',
       need: values.need,
       quantity: 1,
       amount: 0,
-      cashier: values.pos,
+      cashier: values.pos || 'POS 1',
       status: 'Pending',
       assignedStaff: {
-        receptionist: values.receptionist,
-        consultant: values.consultant,
-        srSalesman: values.srSalesman,
-        jrSalesman: values.jrSalesman,
-        relationshipManager: values.relationshipManager,
+        receptionist: values.receptionist || 'None',
+        consultant: values.consultant || 'None',
+        srSalesman: values.srSalesman || 'None',
+        jrSalesman: values.jrSalesman || 'None',
+        relationshipManager: values.relationshipManager || 'None',
         other: 'None',
       },
     });
@@ -99,7 +101,6 @@ export default function NewLeadPage() {
 
   return (
     <div className="fixed inset-0 bg-background flex flex-col overflow-hidden z-[60]">
-      {/* Header - Fixed */}
       <header className="bg-card border-b border-border/50 px-4 py-3 flex justify-between items-center text-[10px] font-bold text-muted-foreground uppercase tracking-widest shrink-0">
         <div className="flex gap-4">
           <span>Date: <span className="text-foreground">{dateTime.date}</span></span>
@@ -112,17 +113,17 @@ export default function NewLeadPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
           <ScrollArea className="flex-1">
             <div className="p-4 space-y-6 pb-10">
-              {/* Field 1: Need / Requirement */}
+              {/* Mandatory Field */}
               <FormField
                 control={form.control}
                 name="need"
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
-                    <FormLabel className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Need / Requirement</FormLabel>
+                    <FormLabel className="text-[10px] uppercase font-black tracking-widest text-highlight">Requirement / Need *</FormLabel>
                     <FormControl>
                       <Textarea 
                         {...field} 
-                        className="min-h-[80px] text-sm bg-secondary/20 border-none focus-visible:ring-highlight/50"
+                        className="min-h-[100px] text-sm bg-secondary/20 border-none focus-visible:ring-highlight/50"
                         placeholder="What is the customer looking for?"
                       />
                     </FormControl>
@@ -131,8 +132,9 @@ export default function NewLeadPage() {
                 )}
               />
 
+              {/* Optional Sections */}
               <div className="space-y-4">
-                <h3 className="text-[10px] uppercase font-black tracking-widest text-highlight">Staff & Station Allocation</h3>
+                <h3 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Staff & Station (Optional)</h3>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-4">
                   <StaffSelect form={form} name="receptionist" label="Receptionist" options={STAFF_DATA.receptionists} />
                   <StaffSelect form={form} name="consultant" label="Consultant" options={STAFF_DATA.consultants} />
@@ -144,7 +146,7 @@ export default function NewLeadPage() {
               </div>
 
               <div className="space-y-4 pt-2">
-                <h3 className="text-[10px] uppercase font-black tracking-widest text-accent">Customer Information</h3>
+                <h3 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Customer Info (Optional)</h3>
                 <div className="space-y-4">
                   <FormField
                     control={form.control}
@@ -182,7 +184,6 @@ export default function NewLeadPage() {
             </div>
           </ScrollArea>
 
-          {/* Footer Nav - Pin to Bottom */}
           <footer className="p-4 bg-card border-t border-border flex gap-3 z-50 shrink-0 safe-bottom">
             <Button 
               type="button" 
