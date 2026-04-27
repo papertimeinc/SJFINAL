@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Trash2, Edit3, Package, Layers, Info, Save } from 'lucide-react';
+import { Plus, Trash2, Edit3, Package, Layers, Info, Save, X } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -92,7 +92,7 @@ export default function AdminInventoryPage() {
                       <Edit3 className="h-3 w-3" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => deleteProduct(prod.id)} className="h-6 w-6 text-destructive">
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -144,7 +144,12 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
   onClose: () => void, 
   onSave: (data: Omit<Product, 'id'>) => void 
 }) {
-  const [formData, setFormData] = useState<Omit<Product, 'id'>>(product || {
+  const [formData, setFormData] = useState<Omit<Product, 'id'>>(product ? {
+    name: product.name,
+    categoryId: product.categoryId,
+    stock: product.stock,
+    variants: product.variants
+  } : {
     name: '',
     categoryId: categories[0]?.id || '',
     stock: 0,
@@ -170,113 +175,127 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <Card className="w-full max-w-lg glass-card border-none rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[90vh]">
-        <header className="p-4 border-b border-border/50 flex justify-between items-center">
-          <h2 className="text-lg font-black uppercase tracking-tight">{product ? 'Edit Product' : 'Add New Product'}</h2>
-          <Button variant="ghost" size="icon" onClick={onClose}><Trash2 className="h-4 w-4" /></Button>
+    <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-hidden">
+      <Card className="w-full max-w-lg glass-card border-none rounded-t-[2rem] sm:rounded-2xl flex flex-col h-[90dvh] sm:h-auto sm:max-h-[85dvh] shadow-2xl relative">
+        <header className="p-6 border-b border-border/50 flex justify-between items-center shrink-0">
+          <div>
+            <h2 className="text-xl font-black uppercase tracking-tight text-highlight">
+              {product ? 'Edit Product' : 'New Product'}
+            </h2>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Inventory Entry</p>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-white/10 h-10 w-10">
+            <X className="h-6 w-6" />
+          </Button>
         </header>
 
-        <ScrollArea className="flex-1 p-4">
-          <div className="space-y-6">
+        <ScrollArea className="flex-1 min-h-0">
+          <div className="p-6 space-y-8">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Category</Label>
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Category</Label>
                 <Select value={formData.categoryId} onValueChange={(v) => setFormData({...formData, categoryId: v})}>
-                  <SelectTrigger className="bg-secondary/20 h-10 border-none">
+                  <SelectTrigger className="bg-secondary/40 h-12 border-none ring-offset-background focus:ring-1 focus:ring-highlight/50">
                     <SelectValue placeholder="Category" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[110]">
                     {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Initial Stock</Label>
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Opening Stock</Label>
                 <Input 
                   type="number" 
                   value={formData.stock || 0} 
                   onChange={(e) => setFormData({...formData, stock: parseInt(e.target.value) || 0})}
-                  className="bg-secondary/20 h-10 border-none"
+                  className="bg-secondary/40 h-12 border-none font-mono text-lg"
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Product Name</Label>
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Product Title</Label>
               <Input 
                 value={formData.name || ''} 
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
                 placeholder="e.g. Traditional Wedding Ring"
-                className="bg-secondary/20 h-12 border-none text-lg font-bold"
+                className="bg-secondary/40 h-14 border-none text-xl font-black placeholder:opacity-20"
               />
             </div>
 
             <Separator className="bg-border/30" />
 
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="flex justify-between items-center">
-                <h3 className="text-[10px] uppercase font-black tracking-widest text-accent">Pricing Variants</h3>
-                <Button variant="outline" size="sm" onClick={addVariant} className="h-7 text-[8px] font-black">
-                  ADD VARIANT
+                <h3 className="text-[10px] uppercase font-black tracking-widest text-accent flex items-center gap-2">
+                  <Layers className="h-3 w-3" /> Pricing Variants
+                </h3>
+                <Button variant="outline" size="sm" onClick={addVariant} className="h-8 text-[9px] font-black uppercase tracking-widest border-accent/30 text-accent hover:bg-accent/10">
+                  <Plus className="h-3 w-3 mr-1" /> Add Variant
                 </Button>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {formData.variants.map((variant, idx) => (
-                  <div key={variant.id} className="p-4 bg-secondary/10 rounded-xl border border-border/20 space-y-4">
+                  <div key={variant.id} className="p-5 bg-white/[0.03] rounded-2xl border border-white/5 space-y-5 relative group">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] font-black text-muted-foreground">#V{idx + 1}</span>
-                      <Button variant="ghost" size="icon" onClick={() => removeVariant(variant.id)} className="h-6 w-6 text-destructive">
-                        <Trash2 className="h-3 w-3" />
+                      <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Variant #{idx + 1}</span>
+                      <Button variant="ghost" size="icon" onClick={() => removeVariant(variant.id)} className="h-8 w-8 text-destructive/50 hover:text-destructive hover:bg-destructive/10 rounded-full">
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-[8px] uppercase font-bold text-muted-foreground">Type</Label>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-[9px] uppercase font-bold text-muted-foreground">Billing Type</Label>
                         <Select value={variant.type} onValueChange={(v: ProductVariantType) => updateVariant(variant.id, {type: v})}>
-                          <SelectTrigger className="h-8 text-xs bg-background/50">
+                          <SelectTrigger className="h-10 text-xs bg-background/50 border-none">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="weight">By Weight</SelectItem>
-                            <SelectItem value="piece">By Piece</SelectItem>
-                            <SelectItem value="custom">Custom</SelectItem>
+                          <SelectContent className="z-[110]">
+                            <SelectItem value="weight">By Weight (Gold/Silver)</SelectItem>
+                            <SelectItem value="piece">By Piece (Fixed)</SelectItem>
+                            <SelectItem value="custom">Custom Calc</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-[8px] uppercase font-bold text-muted-foreground">HSN Code</Label>
-                        <Input value={variant.hsn || ''} onChange={(e) => updateVariant(variant.id, {hsn: e.target.value})} className="h-8 text-xs bg-background/50" />
+                      <div className="space-y-2">
+                        <Label className="text-[9px] uppercase font-bold text-muted-foreground">HSN Code</Label>
+                        <Input value={variant.hsn || ''} onChange={(e) => updateVariant(variant.id, {hsn: e.target.value})} className="h-10 text-xs bg-background/50 border-none font-mono" />
                       </div>
                     </div>
 
                     {variant.type === 'weight' && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <Label className="text-[8px] uppercase font-bold text-muted-foreground">Metal</Label>
+                      <div className="grid grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1">
+                        <div className="space-y-2">
+                          <Label className="text-[9px] uppercase font-bold text-muted-foreground">Metal Type</Label>
                           <Select value={variant.metal} onValueChange={(v: 'gold'|'silver') => updateVariant(variant.id, {metal: v})}>
-                            <SelectTrigger className="h-8 text-xs bg-background/50">
+                            <SelectTrigger className="h-10 text-xs bg-background/50 border-none">
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="z-[110]">
                               <SelectItem value="gold">Gold</SelectItem>
                               <SelectItem value="silver">Silver</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="space-y-1">
-                          <Label className="text-[8px] uppercase font-bold text-muted-foreground">Purity</Label>
-                          <Input value={variant.purity || ''} onChange={(e) => updateVariant(variant.id, {purity: e.target.value})} className="h-8 text-xs bg-background/50" placeholder="k22 / p999" />
+                        <div className="space-y-2">
+                          <Label className="text-[9px] uppercase font-bold text-muted-foreground">Purity Grade</Label>
+                          <Input value={variant.purity || ''} onChange={(e) => updateVariant(variant.id, {purity: e.target.value})} className="h-10 text-xs bg-background/50 border-none font-bold" placeholder="k22 / p999" />
                         </div>
                       </div>
                     )}
 
                     {variant.type === 'piece' && (
-                      <div className="space-y-1">
-                        <Label className="text-[8px] uppercase font-bold text-muted-foreground">Fixed Price (₹)</Label>
-                        <Input type="number" value={variant.price || ''} onChange={(e) => updateVariant(variant.id, {price: parseFloat(e.target.value) || 0})} className="h-8 text-xs bg-background/50" />
+                      <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
+                        <Label className="text-[9px] uppercase font-bold text-muted-foreground">Fixed Unit Price (₹)</Label>
+                        <Input 
+                          type="number" 
+                          value={variant.price || ''} 
+                          onChange={(e) => updateVariant(variant.id, {price: parseFloat(e.target.value) || 0})} 
+                          className="h-12 text-lg font-black bg-background/50 border-none text-highlight" 
+                        />
                       </div>
                     )}
                   </div>
@@ -286,10 +305,12 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
           </div>
         </ScrollArea>
 
-        <footer className="p-4 border-t border-border/50 flex gap-3">
-          <Button variant="outline" className="flex-1 font-bold" onClick={onClose}>DISCARD</Button>
-          <Button className="flex-[2] bg-highlight text-black hover:bg-highlight/90 font-black" onClick={() => onSave(formData)}>
-            <Save className="h-4 w-4 mr-2" /> SAVE CHANGES
+        <footer className="p-6 border-t border-border/50 flex gap-4 shrink-0 safe-bottom bg-card/50 backdrop-blur-md">
+          <Button variant="outline" className="flex-1 font-bold h-12 uppercase tracking-widest text-xs" onClick={onClose}>
+            Discard
+          </Button>
+          <Button className="flex-[2] bg-highlight text-black hover:bg-highlight/90 font-black h-12 uppercase tracking-widest text-xs shadow-lg shadow-highlight/20" onClick={() => onSave(formData)}>
+            <Save className="h-4 w-4 mr-2" /> Save Product
           </Button>
         </footer>
       </Card>
