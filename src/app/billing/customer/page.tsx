@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -100,8 +101,12 @@ export default function LeadAndPartyDetailsPage() {
       description: `Invoice finalized. Stock updated.`,
     });
     
-    completeSale(partyDetails);
-    router.push('/ledger');
+    const txId = completeSale(partyDetails);
+    if (txId) {
+      router.push(`/invoice/${txId}`);
+    } else {
+      router.push('/ledger');
+    }
   };
 
   return (

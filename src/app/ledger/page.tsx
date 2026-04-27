@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -25,8 +26,10 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Separator } from '@/components/ui/separator';
+import { useRouter } from 'next/navigation';
 
 export default function SalesLedgerPage() {
+  const router = useRouter();
   const { transactions } = useAppContext();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
@@ -142,7 +145,12 @@ export default function SalesLedgerPage() {
                     <DialogTitle className="text-lg font-black uppercase tracking-tighter">Tax Invoice</DialogTitle>
                     <p className="text-[10px] font-bold text-accent uppercase">{selectedTx.invoiceNo}</p>
                   </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-accent">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 text-accent"
+                    onClick={() => window.open(`/invoice/${selectedTx.id}`, '_blank')}
+                  >
                     <Download className="h-4 w-4" />
                   </Button>
                 </div>

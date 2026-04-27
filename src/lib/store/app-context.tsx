@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -158,7 +159,7 @@ type AppContextType = {
   updateCartItem: (id: string, updates: Partial<CartItem>) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
-  completeSale: (partyDetails: any) => void;
+  completeSale: (partyDetails: any) => string;
 
   rates: Rates;
   updateRates: (rates: Rates) => void;
@@ -275,11 +276,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const completeSale = (partyDetails: any) => {
-    if (!draft) return;
+    if (!draft) return '';
 
     const now = new Date();
+    const transactionId = Math.random().toString(36).substr(2, 9);
     const transaction: Transaction = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: transactionId,
       invoiceNo: `INV-${(transactions.length + 1).toString().padStart(5, '0')}`,
       date: now.toLocaleDateString(),
       time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -305,6 +307,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     
     setProducts(updatedProducts);
     clearCart();
+    return transactionId;
   };
 
   const updateRates = (newRates: Rates) => setRates({
