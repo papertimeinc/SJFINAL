@@ -15,7 +15,8 @@ import {
   ChevronRight,
   Gem,
   BookOpen,
-  Contact
+  Contact,
+  Trophy
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -29,9 +30,9 @@ export default function HomePage() {
   ];
 
   const coreActions = [
-    { label: 'New Lead', icon: UserPlus, href: '/leads/new', color: 'bg-blue-500/10 text-blue-400' },
-    { label: 'Quick POS', icon: ShoppingCart, href: '/billing', color: 'bg-green-500/10 text-green-400' },
-    { label: 'Sales Ledger', icon: BookOpen, href: '/ledger', color: 'bg-accent/10 text-accent' },
+    { label: 'New Lead', icon: UserPlus, href: '/leads/new', color: 'bg-primary/10 text-primary' },
+    { label: 'Quick POS', icon: ShoppingCart, href: '/billing', color: 'bg-highlight/10 text-highlight' },
+    { label: 'Sales Ledger', icon: BookOpen, href: '/ledger', color: 'bg-blue-500/10 text-blue-400' },
   ];
 
   const reportActions = [
@@ -44,7 +45,10 @@ export default function HomePage() {
   return (
     <div className="space-y-6 pb-10">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight text-highlight">Subhash Jewellers</h1>
+        <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-tighter text-highlight italic">
+          <Trophy className="h-2 w-2" /> Indian Iconic Award Winner
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-primary">Subhash Jewellers</h1>
         <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Digital ERP Dashboard</p>
       </header>
 
@@ -97,7 +101,7 @@ export default function HomePage() {
               <Card className="glass-card border-none hover:bg-white/5 transition-colors cursor-pointer group">
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="flex items-center gap-4">
-                    <div className="p-2 rounded-lg bg-zinc-800 text-muted-foreground group-hover:text-accent group-hover:bg-accent/10 transition-colors">
+                    <div className="p-2 rounded-lg bg-zinc-800 text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
                       <action.icon className="h-5 w-5" />
                     </div>
                     <div>
@@ -112,18 +116,18 @@ export default function HomePage() {
           ))}
           
           <Link href="/settings" className="block">
-            <Card className="glass-card border-none border-t border-white/5 bg-accent/5 hover:bg-accent/10 transition-colors cursor-pointer group">
+            <Card className="glass-card border-none border-t border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group">
               <CardContent className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="p-2 rounded-lg bg-accent/20 text-accent">
+                  <div className="p-2 rounded-lg bg-primary/20 text-primary">
                     <Settings className="h-5 w-5" />
                   </div>
                   <div>
-                    <div className="text-sm font-black uppercase tracking-tight text-accent">Admin Panel</div>
-                    <div className="text-[10px] text-accent/70 font-medium">Inventory & Category Controls</div>
+                    <div className="text-sm font-black uppercase tracking-tight text-primary">Admin Panel</div>
+                    <div className="text-[10px] text-primary/70 font-medium">Inventory & Category Controls</div>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-accent/30" />
+                <ChevronRight className="h-4 w-4 text-primary/30" />
               </CardContent>
             </Card>
           </Link>
@@ -134,7 +138,7 @@ export default function HomePage() {
       <div className="pt-4 border-t border-white/5">
         <div className="flex justify-between items-center mb-4 px-1">
           <h2 className="text-sm font-bold">Recent Inquiries</h2>
-          <Link href="/leads" className="text-[10px] font-black text-accent uppercase">View All</Link>
+          <Link href="/leads" className="text-[10px] font-black text-primary uppercase">View All</Link>
         </div>
         
         {leads.length === 0 ? (

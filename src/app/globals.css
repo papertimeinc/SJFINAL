@@ -4,27 +4,29 @@
 
 @layer base {
   :root {
-    --background: 261 16% 15%;
+    --background: 0 0% 10%;
     --foreground: 0 0% 98%;
-    --card: 261 16% 18%;
+    --card: 0 0% 12%;
     --card-foreground: 0 0% 98%;
-    --popover: 261 16% 15%;
+    --popover: 0 0% 10%;
     --popover-foreground: 0 0% 98%;
-    --primary: 262 67% 46%;
+    /* Subhash Red */
+    --primary: 0 72% 51%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 261 16% 22%;
+    --secondary: 0 0% 18%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 261 16% 22%;
-    --muted-foreground: 261 10% 70%;
-    --accent: 210 100% 70%;
-    --accent-foreground: 210 10% 10%;
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 70%;
+    /* Award Gold */
+    --accent: 45 100% 50%;
+    --accent-foreground: 0 0% 10%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 261 16% 25%;
-    --input: 261 16% 25%;
-    --ring: 262 67% 46%;
+    --border: 0 0% 20%;
+    --input: 0 0% 20%;
+    --ring: 0 72% 51%;
     --radius: 0.75rem;
-    --highlight: 51 100% 50%;
+    --highlight: 45 100% 50%;
   }
 }
 

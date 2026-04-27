@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo } from 'react';
@@ -7,7 +6,7 @@ import { useAppContext } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Printer, ChevronLeft, Download, CheckCircle2 } from 'lucide-react';
+import { Printer, ChevronLeft, Download, CheckCircle2, Trophy } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
 export default function InvoicePrintPage() {
@@ -43,7 +42,7 @@ export default function InvoicePrintPage() {
           <Button variant="outline" size="sm" onClick={handlePrint} className="bg-slate-100">
             <Printer className="mr-2 h-4 w-4" /> PRINT / SAVE AS PDF
           </Button>
-          <Button size="sm" onClick={() => router.push('/ledger')} className="bg-highlight text-black hover:bg-highlight/90">
+          <Button size="sm" onClick={() => router.push('/ledger')} className="bg-primary text-white hover:bg-primary/90">
             VIEW LEDGER <CheckCircle2 className="ml-2 h-4 w-4" />
           </Button>
         </div>
@@ -54,11 +53,14 @@ export default function InvoicePrintPage() {
         <CardContent className="p-8 space-y-8">
           {/* Header */}
           <div className="flex justify-between items-start">
-            <div>
-              <h1 className="text-3xl font-black tracking-tighter uppercase mb-1">Subhash Jewellers</h1>
-              <p className="text-sm font-medium">Bazar No. 1, Ramganj Mandi, Rajasthan</p>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-slate-500 font-bold text-[10px] uppercase tracking-tighter italic">
+                <Trophy className="h-3 w-3 text-amber-500" /> Indian Iconic Award Winner
+              </div>
+              <h1 className="text-4xl font-black tracking-tighter uppercase text-primary mb-1">Subhash Jewellers</h1>
+              <p className="text-sm font-bold">Scf-32, Sec 8-b, Chandigarh</p>
               <p className="text-xs text-muted-foreground">GSTIN: 08ABCDE1234F1Z5</p>
-              <p className="text-xs text-muted-foreground">Contact: +91 94141 12345</p>
+              <p className="text-xs font-bold">Phone: +91 98154 96688</p>
             </div>
             <div className="text-right">
               <h2 className="text-xl font-bold uppercase tracking-widest text-slate-500">Tax Invoice</h2>
@@ -138,7 +140,7 @@ export default function InvoicePrintPage() {
               </div>
               <Separator className="bg-slate-200" />
               <div className="flex justify-between items-center pt-1">
-                <span className="text-sm font-black uppercase tracking-widest">Grand Total</span>
+                <span className="text-sm font-black uppercase tracking-widest text-primary">Grand Total</span>
                 <span className="text-2xl font-black">₹{tx.totalAmount.toLocaleString()}</span>
               </div>
             </div>
@@ -150,7 +152,7 @@ export default function InvoicePrintPage() {
               <p className="font-bold uppercase mb-2">Terms & Conditions:</p>
               <p>1. Goods once sold will not be taken back or exchanged.</p>
               <p>2. Making charges are non-refundable in case of returns.</p>
-              <p>3. Subject to Kota (Rajasthan) Jurisdiction.</p>
+              <p>3. Subject to Chandigarh Jurisdiction.</p>
             </div>
             <div className="text-right space-y-12">
               <div className="text-[10px] font-bold uppercase text-slate-400">Authorized Signatory</div>
