@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -8,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { ChevronLeft, CheckCircle2, User, Phone, MapPin, CreditCard, Search, FileText } from 'lucide-react';
+import { ChevronLeft, CheckCircle2, User, Phone, MapPin, Search } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
@@ -106,7 +105,7 @@ export default function LeadAndPartyDetailsPage() {
   };
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden safe-bottom">
+    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden">
       <header className="px-4 py-3 border-b border-border bg-card flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8">
@@ -215,7 +214,8 @@ export default function LeadAndPartyDetailsPage() {
         </div>
       </ScrollArea>
 
-      <footer className="h-16 bg-card border-t border-border p-3 flex gap-3 z-50 shrink-0">
+      {/* Footer Nav - Standardized */}
+      <footer className="h-20 bg-card border-t border-border p-3 flex gap-3 z-50 shrink-0 safe-bottom">
         <Button 
           variant="outline" 
           className="flex-1 font-bold h-11 text-xs" 

@@ -16,6 +16,11 @@ const navItems = [
 export function MobileNav() {
   const pathname = usePathname();
 
+  // Hide global navigation during the multi-step billing process
+  if (pathname?.startsWith('/billing')) {
+    return null;
+  }
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border px-4 py-2 flex justify-between items-center safe-bottom z-50">
       {navItems.map((item) => {

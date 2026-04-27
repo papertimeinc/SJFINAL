@@ -1,13 +1,12 @@
-
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppContext, CartItem, GstType } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ChevronLeft, ChevronRight, Edit3, Save, RotateCcw, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit3, RotateCcw, Info } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -18,7 +17,7 @@ export default function DetailedBillingPage() {
   const { cart, updateCartItem } = useAppContext();
   const [editingItem, setEditingItem] = useState<CartItem | null>(null);
 
-  const calculateTotals = () => {
+  const totals = useMemo(() => {
     return cart.reduce((acc, item) => {
       return {
         qty: acc.qty + item.quantity,
@@ -27,9 +26,7 @@ export default function DetailedBillingPage() {
         total: acc.total + item.total,
       };
     }, { qty: 0, amount: 0, gst: 0, total: 0 });
-  };
-
-  const totals = calculateTotals();
+  }, [cart]);
 
   const handleRoundOffChange = (id: string, value: string) => {
     const val = parseFloat(value) || 0;
@@ -68,7 +65,7 @@ export default function DetailedBillingPage() {
   };
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden safe-bottom">
+    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden">
       <header className="px-4 py-3 border-b border-border bg-card flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8">
@@ -148,8 +145,8 @@ export default function DetailedBillingPage() {
         </div>
       </div>
 
-      {/* Footer Nav */}
-      <footer className="h-16 px-4 py-3 flex gap-3 bg-card border-t border-border shrink-0 z-50">
+      {/* Footer Nav - Standardized */}
+      <footer className="h-20 px-4 py-3 flex gap-3 bg-card border-t border-border shrink-0 z-50 safe-bottom">
         <Button variant="outline" className="flex-1 font-bold h-11 text-xs" onClick={() => router.back()}>
           <ChevronLeft className="mr-2 h-4 w-4" /> BACK
         </Button>

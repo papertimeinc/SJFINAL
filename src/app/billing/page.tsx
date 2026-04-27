@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -26,7 +25,7 @@ export default function CartUpdationPage() {
   const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden safe-bottom">
+    <div className="fixed inset-0 bg-background flex flex-col overflow-hidden">
       {/* Top Section: Cart Table */}
       <div className="flex-1 min-h-0 flex flex-col border-b border-border bg-card/20">
         <div className="px-4 py-2 flex justify-between items-center border-b border-border/50 bg-card">
@@ -84,7 +83,7 @@ export default function CartUpdationPage() {
 
       {/* Middle Section: Selection Panel */}
       <div className="h-[40%] flex overflow-hidden border-t border-border/50">
-        {/* Left: Categories (35%) */}
+        {/* Left: Categories */}
         <div className="w-[35%] border-r border-border bg-zinc-900/50 flex flex-col overflow-y-auto no-scrollbar">
           {categories.map((cat) => (
             <button
@@ -102,7 +101,7 @@ export default function CartUpdationPage() {
           ))}
         </div>
 
-        {/* Right: Products (65%) */}
+        {/* Right: Products */}
         <div className="flex-1 p-2 grid grid-cols-2 gap-2 overflow-y-auto content-start bg-background/50">
           {filteredProducts.map((prod) => (
             <Button
@@ -124,10 +123,10 @@ export default function CartUpdationPage() {
         </div>
       </div>
 
-      {/* Footer Nav */}
-      <footer className="h-16 bg-card border-t border-border flex items-center px-4 gap-3 z-50 shrink-0">
+      {/* Footer Nav - Standardized */}
+      <footer className="h-20 bg-card border-t border-border flex items-center px-4 gap-3 z-50 shrink-0 safe-bottom">
         <Button variant="outline" className="flex-1 h-11 text-xs font-bold" onClick={() => router.push('/')}>
-          <ChevronLeft className="mr-2 h-4 w-4" /> DASHBOARD
+          <ChevronLeft className="mr-2 h-4 w-4" /> BACK
         </Button>
         <Button 
           className="flex-1 h-11 bg-highlight text-black hover:bg-highlight/90 font-black text-xs"
