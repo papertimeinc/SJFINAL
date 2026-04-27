@@ -56,6 +56,22 @@ export type Rates = {
   silver: number;
 };
 
+export type TransactionDraft = {
+  payments: {
+    cash: number;
+    card: number;
+    bank: number;
+    upi: number;
+  };
+  transactionRoundOff: number;
+  description: string;
+  totalPaid: number;
+  balance: number;
+  finalPayable: number;
+  billingStatus: 'draft' | 'finalized';
+  paymentStatus: 'paid' | 'partial' | 'unpaid';
+};
+
 type AppContextType = {
   leads: Lead[];
   addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => void;
@@ -67,6 +83,8 @@ type AppContextType = {
   clearCart: () => void;
   rates: Rates;
   updateRates: (rates: Rates) => void;
+  draft: TransactionDraft | null;
+  setTransactionDraft: (draft: TransactionDraft) => void;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -121,6 +139,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [rates, setRates] = useState<Rates>({ gold: 7500, silver: 92 });
+  const [draft, setDraft] = useState<TransactionDraft | null>(null);
 
   const addLead = (leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
     const now = new Date();
@@ -150,9 +169,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCart(cart.filter(item => item.id !== id));
   };
 
-  const clearCart = () => setCart([]);
+  const clearCart = () => {
+    setCart([]);
+    setDraft(null);
+  };
 
   const updateRates = (newRates: Rates) => setRates(newRates);
+
+  const setTransactionDraft = (newDraft: TransactionDraft) => setDraft(newDraft);
 
   return (
     <AppContext.Provider value={{
@@ -165,7 +189,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeFromCart,
       clearCart,
       rates,
-      updateRates
+      updateRates,
+      draft,
+      setTransactionDraft
     }}>
       {children}
     </AppContext.Provider>

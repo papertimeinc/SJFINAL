@@ -1,186 +1,255 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppContext } from '@/lib/store/app-context';
+import { useAppContext, TransactionDraft } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChevronLeft, CreditCard, Banknote, Smartphone, Receipt, Printer, CheckCircle2 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { ChevronLeft, ChevronRight, Banknote, CreditCard, Landmark, Smartphone, FileText, Info } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 
-export default function CheckoutPage() {
+export default function PaymentDetailsPage() {
   const router = useRouter();
-  const { cart, clearCart } = useAppContext();
-  
-  const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
-  const roundedTotal = Math.round(totalAmount);
+  const { cart, setTransactionDraft, draft } = useAppContext();
 
-  const [payments, setPayments] = useState({
+  // Summary Calculations
+  const summary = useMemo(() => {
+    return cart.reduce((acc, item) => {
+      return {
+        taxable: acc.taxable + item.subtotal + item.roundOff,
+        cgst: acc.cgst + item.cgst,
+        sgst: acc.sgst + item.sgst,
+        igst: acc.igst + item.igst,
+        utgst: acc.utgst + item.utgst,
+        total: acc.total + item.total,
+      };
+    }, { taxable: 0, cgst: 0, sgst: 0, igst: 0, utgst: 0, total: 0 });
+  }, [cart]);
+
+  const [transactionRoundOff, setTransactionRoundOff] = useState(draft?.transactionRoundOff ?? 0);
+  const [payments, setPayments] = useState(draft?.payments ?? {
     cash: 0,
     card: 0,
-    upi: 0,
     bank: 0,
+    upi: 0,
   });
+  const [description, setDescription] = useState(draft?.description ?? '');
 
-  const [customer, setCustomer] = useState({
-    name: '',
-    mobile: '',
-    aadhaar: '',
-  });
-
-  const paidAmount = Object.values(payments).reduce((sum, val) => sum + val, 0);
-  const balance = roundedTotal - paidAmount;
+  const finalPayable = Math.round(summary.total + transactionRoundOff);
+  const totalPaid = Object.values(payments).reduce((sum, val) => sum + val, 0);
+  const balance = finalPayable - totalPaid;
 
   const handlePaymentChange = (mode: keyof typeof payments, val: string) => {
-    setPayments({ ...payments, [mode]: Number(val) || 0 });
-  };
-
-  const handleFinish = () => {
-    if (balance !== 0) {
+    const numericVal = parseFloat(val) || 0;
+    
+    // Validation: Total Paid cannot exceed Final Payable
+    const currentTotalWithoutThis = totalPaid - payments[mode];
+    if (currentTotalWithoutThis + numericVal > finalPayable) {
       toast({
         variant: "destructive",
-        title: "Payment Mismatch",
-        description: `Remaining balance must be ₹0. Current balance: ₹${balance.toLocaleString()}`,
+        title: "Overpayment",
+        description: "Total payment cannot exceed final payable amount.",
       });
       return;
     }
 
-    toast({
-      title: "Bill Generated Successfully",
-      description: "Bill #INV-2023-001 has been saved to records.",
-    });
-    clearCart();
-    router.push('/');
+    setPayments(prev => ({ ...prev, [mode]: numericVal }));
+  };
+
+  const handleNext = () => {
+    if (totalPaid <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Payment Required",
+        description: "Please enter at least one payment mode.",
+      });
+      return;
+    }
+
+    const draftData: TransactionDraft = {
+      payments,
+      transactionRoundOff,
+      description,
+      totalPaid,
+      balance,
+      finalPayable,
+      billingStatus: 'draft',
+      paymentStatus: balance === 0 ? 'paid' : 'partial',
+    };
+
+    setTransactionDraft(draftData);
+    router.push('/billing/customer');
   };
 
   return (
     <div className="space-y-6 pb-20">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => router.back()}>
-          <ChevronLeft className="h-6 w-6" />
+        <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8">
+          <ChevronLeft className="h-5 w-5" />
         </Button>
-        <h1 className="text-2xl font-bold">Settlement</h1>
+        <h1 className="text-xl font-bold">Payment Details</h1>
       </div>
 
-      <Card className="bg-primary/20 border-primary/30">
-        <CardContent className="p-6 flex justify-between items-center">
-          <div>
-            <div className="text-xs uppercase font-bold text-muted-foreground">Invoice Amount</div>
-            <div className="text-3xl font-black text-highlight">₹{roundedTotal.toLocaleString()}</div>
+      {/* Amount Summary */}
+      <Card className="glass-card overflow-hidden border-none shadow-lg">
+        <div className="bg-primary/20 px-4 py-3 border-b border-primary/30 flex justify-between items-center">
+          <span className="text-[10px] font-black uppercase tracking-widest opacity-70">Amount Summary</span>
+          <Info className="h-3 w-3 text-accent" />
+        </div>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex justify-between text-xs">
+            <span className="text-muted-foreground">Taxable Amount</span>
+            <span className="font-mono">₹{summary.taxable.toLocaleString()}</span>
           </div>
-          <div className="text-right">
-            <div className="text-xs uppercase font-bold text-muted-foreground">Balance</div>
-            <div className={cn(
-              "text-lg font-bold",
-              balance === 0 ? "text-green-400" : "text-red-400"
-            )}>
-              {balance === 0 ? "PAID" : `₹${balance.toLocaleString()}`}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[10px] text-muted-foreground/80">
+              <span>GST Breakdown</span>
+              <span className="font-mono">
+                {summary.cgst > 0 && `CGST: ₹${Math.round(summary.cgst)} `}
+                {summary.sgst > 0 && `SGST: ₹${Math.round(summary.sgst)} `}
+                {summary.igst > 0 && `IGST: ₹${Math.round(summary.igst)} `}
+                {summary.utgst > 0 && `UTGST: ₹${Math.round(summary.utgst)}`}
+              </span>
+            </div>
+            <div className="flex justify-between text-xs font-bold">
+              <span>Gross Total</span>
+              <span className="font-mono">₹{Math.round(summary.total).toLocaleString()}</span>
+            </div>
+          </div>
+          
+          <Separator className="bg-border/30" />
+          
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex-1">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Round Off (₹)</Label>
+              <Input
+                type="number"
+                value={transactionRoundOff || ''}
+                onChange={(e) => setTransactionRoundOff(parseFloat(e.target.value) || 0)}
+                className="h-8 text-xs font-mono bg-secondary/20 mt-1"
+                placeholder="0.00"
+              />
+            </div>
+            <div className="text-right">
+              <Label className="text-[10px] uppercase font-black text-highlight">Final Payable</Label>
+              <div className="text-2xl font-black text-highlight">₹{finalPayable.toLocaleString()}</div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="space-y-4">
-        <h2 className="text-sm uppercase font-bold text-muted-foreground px-1">Customer Party Details</h2>
-        <Card className="glass-card">
-          <CardContent className="p-4 space-y-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Full Name</Label>
-              <Input 
-                placeholder="Enter customer name" 
-                value={customer.name} 
-                onChange={(e) => setCustomer({...customer, name: e.target.value})}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-xs">Mobile</Label>
-                <Input 
-                  placeholder="10-digit number" 
-                  value={customer.mobile} 
-                  onChange={(e) => setCustomer({...customer, mobile: e.target.value})}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Aadhaar (Optional)</Label>
-                <Input 
-                  placeholder="Last 4 digits" 
-                  value={customer.aadhaar} 
-                  onChange={(e) => setCustomer({...customer, aadhaar: e.target.value})}
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Payment Modes */}
+      <div className="space-y-3">
+        <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground px-1">Payment Selection</h2>
+        <div className="grid grid-cols-1 gap-3">
+          <PaymentInput 
+            icon={Banknote} 
+            label="Cash" 
+            value={payments.cash} 
+            color="text-green-400" 
+            onChange={(v) => handlePaymentChange('cash', v)} 
+          />
+          <PaymentInput 
+            icon={CreditCard} 
+            label="Card" 
+            value={payments.card} 
+            color="text-blue-400" 
+            onChange={(v) => handlePaymentChange('card', v)} 
+          />
+          <PaymentInput 
+            icon={Landmark} 
+            label="Bank / NEFT" 
+            value={payments.bank} 
+            color="text-purple-400" 
+            onChange={(v) => handlePaymentChange('bank', v)} 
+          />
+          <PaymentInput 
+            icon={Smartphone} 
+            label="UPI / App" 
+            value={payments.upi} 
+            color="text-accent" 
+            onChange={(v) => handlePaymentChange('upi', v)} 
+          />
+        </div>
       </div>
 
-      <div className="space-y-4">
-        <h2 className="text-sm uppercase font-bold text-muted-foreground px-1">Payment Breakdown</h2>
-        <Card className="glass-card">
-          <CardContent className="p-4 space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-green-500/10 text-green-400">
-                <Banknote className="h-5 w-5" />
-              </div>
-              <div className="flex-1">
-                <Label className="text-xs font-bold uppercase">Cash Amount</Label>
-                <Input 
-                  type="number" 
-                  className="mt-1 font-mono text-lg" 
-                  value={payments.cash || ''} 
-                  onChange={(e) => handlePaymentChange('cash', e.target.value)} 
-                />
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-blue-500/10 text-blue-400">
-                <Smartphone className="h-5 w-5" />
-              </div>
-              <div className="flex-1">
-                <Label className="text-xs font-bold uppercase">UPI / Online</Label>
-                <Input 
-                  type="number" 
-                  className="mt-1 font-mono text-lg" 
-                  value={payments.upi || ''} 
-                  onChange={(e) => handlePaymentChange('upi', e.target.value)} 
-                />
-              </div>
-            </div>
+      {/* Status Indicators */}
+      <Card className="glass-card p-4 border-none shadow-inner bg-zinc-900/40">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total Paid</span>
+            <span className="text-lg font-black font-mono">₹{totalPaid.toLocaleString()}</span>
+          </div>
+          <div className="space-y-1 text-right">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground block">Balance</span>
+            <span className={cn(
+              "text-lg font-black font-mono",
+              balance === 0 ? "text-green-400" : "text-red-400"
+            )}>
+              ₹{balance.toLocaleString()}
+            </span>
+          </div>
+        </div>
+      </Card>
 
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-purple-500/10 text-purple-400">
-                <CreditCard className="h-5 w-5" />
-              </div>
-              <div className="flex-1">
-                <Label className="text-xs font-bold uppercase">Card Payment</Label>
-                <Input 
-                  type="number" 
-                  className="mt-1 font-mono text-lg" 
-                  value={payments.card || ''} 
-                  onChange={(e) => handlePaymentChange('card', e.target.value)} 
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Description */}
+      <div className="space-y-2">
+        <Label className="text-[10px] uppercase font-bold text-muted-foreground">Internal Notes / Description</Label>
+        <Textarea 
+          placeholder="Optional transaction notes..." 
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="bg-secondary/20 min-h-[60px] text-xs"
+        />
       </div>
 
-      <div className="flex gap-4">
-        <Button variant="outline" className="flex-1 py-6" onClick={() => router.back()}>
-          DRAFT
+      {/* Navigation Footer */}
+      <footer className="fixed bottom-0 left-0 right-0 h-16 bg-card border-t border-border px-4 py-3 flex gap-3 z-50">
+        <Button variant="outline" className="flex-1 font-bold text-xs" onClick={() => router.back()}>
+          <ChevronLeft className="mr-2 h-4 w-4" /> REVISE DETAILS
         </Button>
         <Button 
-          className="flex-1 py-6 bg-green-600 hover:bg-green-700 font-bold"
-          disabled={balance !== 0}
-          onClick={handleFinish}
+          className="flex-1 bg-highlight text-black hover:bg-highlight/90 font-black text-xs"
+          onClick={handleNext}
         >
-          <CheckCircle2 className="mr-2 h-5 w-5" /> FINALIZE BILL
+          NEXT <ChevronRight className="ml-2 h-4 w-4" />
         </Button>
-      </div>
+      </footer>
     </div>
+  );
+}
+
+function PaymentInput({ icon: Icon, label, value, color, onChange }: { 
+  icon: any, 
+  label: string, 
+  value: number, 
+  color: string,
+  onChange: (val: string) => void 
+}) {
+  return (
+    <Card className="glass-card border-none bg-card/40">
+      <CardContent className="p-3 flex items-center gap-4">
+        <div className={cn("p-2 rounded-lg bg-white/5", color)}>
+          <Icon className="h-5 w-5" />
+        </div>
+        <div className="flex-1">
+          <Label className="text-[10px] uppercase font-bold text-muted-foreground">{label}</Label>
+          <Input
+            type="number"
+            inputMode="decimal"
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value)}
+            className="h-8 border-none bg-transparent font-mono text-lg focus-visible:ring-0 p-0"
+            placeholder="0.00"
+          />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
