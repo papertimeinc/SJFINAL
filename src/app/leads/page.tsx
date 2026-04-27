@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { useAppContext, Lead, LeadStatus } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Plus, FileSpreadsheet, FileText, Info, Table as TableIcon } from 'lucide-react';
+import { Plus, FileSpreadsheet, FileText, Info, Table as TableIcon, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
@@ -46,6 +47,11 @@ export default function LeadsPage() {
             <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Daily Leads Report</p>
           </div>
           <div className="flex gap-2">
+            <Link href="/leads/justification">
+              <Button variant="outline" size="icon" className="rounded-full bg-orange-500/10 border-orange-500/30">
+                <AlertTriangle className="h-4 w-4 text-orange-500" />
+              </Button>
+            </Link>
             <Link href="/leads/sheet">
               <Button variant="outline" size="icon" className="rounded-full bg-accent/10 border-accent/30">
                 <TableIcon className="h-4 w-4 text-accent" />
@@ -143,12 +149,18 @@ export default function LeadsPage() {
                       clickable={!exportMode}
                       onClick={() => setSelectedLeadForJustification(lead)}
                     />
-                    <StaffItem 
-                      label="Other" 
-                      value={lead.assignedStaff.other} 
-                      clickable={!exportMode}
-                      onClick={() => setSelectedLeadForJustification(lead)}
-                    />
+                    {lead.status === 'Lost' && !lead.justificationImages && !exportMode && (
+                      <Link href={`/leads/justification?id=${lead.id}`} className="block pt-2">
+                        <Button size="sm" variant="destructive" className="h-6 text-[8px] w-full font-black uppercase">
+                          Justify Loss
+                        </Button>
+                      </Link>
+                    )}
+                    {lead.status === 'Lost' && lead.justificationImages && !exportMode && (
+                      <div className="pt-2 text-[8px] text-green-400 font-bold uppercase flex items-center gap-1">
+                        <Info className="h-2 w-2" /> Justification Added
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -165,7 +177,7 @@ export default function LeadsPage() {
               Staff Detail
             </DialogTitle>
           </DialogHeader>
-          <div className="py-4">
+          <div className="py-4 overflow-y-auto max-h-[70vh]">
             <div className="text-xs uppercase font-bold text-muted-foreground mb-2">Lead Detail</div>
             <div className="bg-secondary/30 p-3 rounded-lg text-sm mb-4">
               <p><strong>Customer:</strong> {selectedLeadForJustification?.customerName}</p>
@@ -175,9 +187,23 @@ export default function LeadsPage() {
             {selectedLeadForJustification?.status === 'Lost' && (
               <>
                 <div className="text-xs uppercase font-bold text-muted-foreground mb-2">Reason for Loss</div>
-                <div className="p-4 border border-red-500/20 bg-red-500/5 rounded-lg text-sm italic">
+                <div className="p-4 border border-red-500/20 bg-red-500/5 rounded-lg text-sm italic mb-4">
                   {selectedLeadForJustification?.justification || "No justification provided yet."}
                 </div>
+                {selectedLeadForJustification?.justifyingStaff && (
+                  <div className="text-[10px] text-accent font-bold uppercase mb-2">
+                    Reported By: {selectedLeadForJustification.justifyingStaff.name} ({selectedLeadForJustification.justifyingStaff.role})
+                  </div>
+                )}
+                {selectedLeadForJustification?.justificationImages && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {selectedLeadForJustification.justificationImages.map((img, i) => (
+                      <div key={i} className="rounded-lg overflow-hidden h-32 relative">
+                        <img src={img} alt="Evidence" className="w-full h-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </div>

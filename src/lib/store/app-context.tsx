@@ -26,6 +26,11 @@ export type Lead = {
   };
   status: LeadStatus;
   justification?: string;
+  justificationImages?: string[];
+  justifyingStaff?: {
+    role: string;
+    name: string;
+  };
   // New Party Details
   houseNo?: string;
   addressLine1?: string;
