@@ -27,11 +27,11 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
   const [quantity, setQuantity] = useState<number>(1);
   const [makingCharges, setMakingCharges] = useState<number>(0);
 
-  // Set initial base rate based on category and mode
+  // Set initial base rate based on category and mode (Defaulting to pure rates)
   useEffect(() => {
     if (mode === 'weight') {
-      if (selectedCategory === 'Gold') setBaseRate(rates.gold);
-      else if (selectedCategory === 'Silver') setBaseRate(rates.silver);
+      if (selectedCategory === 'Gold') setBaseRate(rates.gold.k24);
+      else if (selectedCategory === 'Silver') setBaseRate(rates.silver.p999);
       else setBaseRate(0);
     } else if (mode === 'piece') {
       setBaseRate(0);
@@ -60,7 +60,7 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
       baseRate,
       discount1: 0,
       discount2: 0,
-      valueAddition: 0, // In this initial popup it's still 0
+      valueAddition: 0,
       gstType: 'Local',
       hsnCode: selectedCategory === 'Silver' ? '7114' : '7113',
       subtotal,
@@ -71,9 +71,6 @@ export function ItemCalculatorPopup({ isOpen, onClose, selectedCategory, selecte
       total,
       roundOff: 0
     };
-    // If it was Gold/Silver we used makingCharges as a fixed addition
-    // For simplicity in this initial add, we'll keep it as makingCharges added to subtotal
-    // but the Detailed View will use the more advanced VA %
     addToCart(itemData);
     onClose();
   };

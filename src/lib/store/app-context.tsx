@@ -63,8 +63,20 @@ export type CartItem = {
 };
 
 export type Rates = {
-  gold: number;
-  silver: number;
+  gold: {
+    k24: number;
+    k22: number;
+    k20: number;
+    k18: number;
+    k14: number;
+  };
+  silver: {
+    p999: number;
+    p925: number;
+    p900: number;
+  };
+  lastUpdated: string;
+  updatedBy: string;
 };
 
 export type TransactionDraft = {
@@ -149,7 +161,22 @@ const INITIAL_LEADS: Lead[] = [
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [rates, setRates] = useState<Rates>({ gold: 7500, silver: 92 });
+  const [rates, setRates] = useState<Rates>({
+    gold: {
+      k24: 7500,
+      k22: 6875,
+      k20: 6250,
+      k18: 5625,
+      k14: 4375,
+    },
+    silver: {
+      p999: 92,
+      p925: 85,
+      p900: 82,
+    },
+    lastUpdated: new Date().toLocaleString(),
+    updatedBy: 'Admin'
+  });
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
 
   const addLead = (leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
@@ -187,7 +214,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDraft(null);
   };
 
-  const updateRates = (newRates: Rates) => setRates(newRates);
+  const updateRates = (newRates: Rates) => setRates({
+    ...newRates,
+    lastUpdated: new Date().toLocaleString()
+  });
 
   const setTransactionDraft = (newDraft: TransactionDraft) => setDraft(newDraft);
 
