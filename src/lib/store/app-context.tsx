@@ -74,18 +74,18 @@ export type Category = {
 
 export type CartItem = {
   id: string;
-  productId: string; // reference to master product
+  productId: string;
   name: string;
   category: string;
   quantity: number;
   unit: 'grams' | 'pieces';
   baseRate: number;
-  discount1: number;
-  discount2: number;
-  valueAddition: number;
+  discount1: number; // percentage
+  discount2: number; // percentage
+  valueAddition: number; // percentage (VA/Making)
   gstType: GstType;
   hsnCode: string;
-  subtotal: number;
+  subtotal: number; // After VA but before RoundOff
   cgst: number;
   sgst: number;
   igst: number;
@@ -295,7 +295,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setTransactions([transaction, ...transactions]);
 
-    // Reduce stock
     const updatedProducts = products.map(prod => {
       const cartItemsForThisProd = cart.filter(ci => ci.productId === prod.id);
       if (cartItemsForThisProd.length > 0) {
