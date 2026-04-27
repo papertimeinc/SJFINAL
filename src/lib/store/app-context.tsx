@@ -26,6 +26,17 @@ export type Lead = {
   };
   status: LeadStatus;
   justification?: string;
+  // New Party Details
+  houseNo?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  aadhaar?: string;
+  pan?: string;
+  passport?: string;
+  otherId?: string;
 };
 
 export type GstType = 'Local' | 'Interstate' | 'Union';
@@ -74,8 +85,8 @@ export type TransactionDraft = {
 
 type AppContextType = {
   leads: Lead[];
-  addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => void;
-  updateLeadStatus: (id: string, status: LeadStatus, justification?: string) => void;
+  addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => string;
+  updateLeadStatus: (id: string, status: LeadStatus, updates?: Partial<Lead>) => void;
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
   updateCartItem: (id: string, updates: Partial<CartItem>) => void;
@@ -143,18 +154,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addLead = (leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
     const now = new Date();
+    const id = Math.random().toString(36).substr(2, 9);
     const newLead: Lead = {
       ...leadData,
-      id: Math.random().toString(36).substr(2, 9),
+      id,
       leadNumber: `L-${(leads.length + 1).toString().padStart(4, '0')}`,
       date: now.toLocaleDateString(),
       time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setLeads([newLead, ...leads]);
+    return id;
   };
 
-  const updateLeadStatus = (id: string, status: LeadStatus, justification?: string) => {
-    setLeads(leads.map(l => l.id === id ? { ...l, status, justification: justification || l.justification } : l));
+  const updateLeadStatus = (id: string, status: LeadStatus, updates?: Partial<Lead>) => {
+    setLeads(leads.map(l => l.id === id ? { ...l, ...updates, status } : l));
   };
 
   const addToCart = (item: CartItem) => {
