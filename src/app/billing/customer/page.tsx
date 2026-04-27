@@ -100,8 +100,8 @@ export default function LeadAndPartyDetailsPage() {
       description: `Invoice finalized. Stock updated.`,
     });
     
-    completeSale();
-    router.push('/billing');
+    completeSale(partyDetails);
+    router.push('/ledger');
   };
 
   return (

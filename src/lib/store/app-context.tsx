@@ -126,6 +126,19 @@ export type TransactionDraft = {
   paymentStatus: 'paid' | 'partial' | 'unpaid';
 };
 
+export type Transaction = {
+  id: string;
+  invoiceNo: string;
+  date: string;
+  time: string;
+  customerName: string;
+  mobile: string;
+  items: CartItem[];
+  payment: TransactionDraft;
+  totalAmount: number;
+  status: 'finalized' | 'cancelled';
+};
+
 type AppContextType = {
   leads: Lead[];
   addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => string;
@@ -145,12 +158,14 @@ type AppContextType = {
   updateCartItem: (id: string, updates: Partial<CartItem>) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
-  completeSale: () => void;
+  completeSale: (partyDetails: any) => void;
 
   rates: Rates;
   updateRates: (rates: Rates) => void;
   draft: TransactionDraft | null;
   setTransactionDraft: (draft: TransactionDraft) => void;
+
+  transactions: Transaction[];
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -188,6 +203,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [rates, setRates] = useState<Rates>({
     gold: { k24: 7500, k22: 6875, k20: 6250, k18: 5625, k14: 4375 },
     silver: { p999: 92, p925: 85, p900: 82 },
@@ -196,7 +212,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
 
-  // Initialize time-sensitive data on the client only to avoid hydration mismatch
   useEffect(() => {
     setRates(prev => ({
       ...prev,
@@ -259,8 +274,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDraft(null);
   };
 
-  const completeSale = () => {
-    // Reduce stock for each item in cart
+  const completeSale = (partyDetails: any) => {
+    if (!draft) return;
+
+    const now = new Date();
+    const transaction: Transaction = {
+      id: Math.random().toString(36).substr(2, 9),
+      invoiceNo: `INV-${(transactions.length + 1).toString().padStart(5, '0')}`,
+      date: now.toLocaleDateString(),
+      time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      customerName: partyDetails.name,
+      mobile: partyDetails.mobile,
+      items: [...cart],
+      payment: { ...draft },
+      totalAmount: draft.finalPayable,
+      status: 'finalized',
+    };
+
+    setTransactions([transaction, ...transactions]);
+
+    // Reduce stock
     const updatedProducts = products.map(prod => {
       const cartItemsForThisProd = cart.filter(ci => ci.productId === prod.id);
       if (cartItemsForThisProd.length > 0) {
@@ -269,6 +302,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return prod;
     });
+    
     setProducts(updatedProducts);
     clearCart();
   };
@@ -286,7 +320,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       categories, addCategory, deleteCategory,
       products, addProduct, updateProduct, deleteProduct,
       cart, addToCart, updateCartItem, removeFromCart, clearCart, completeSale,
-      rates, updateRates, draft, setTransactionDraft
+      rates, updateRates, draft, setTransactionDraft,
+      transactions
     }}>
       {children}
     </AppContext.Provider>

@@ -13,23 +13,24 @@ import {
   AlertCircle, 
   Settings,
   ChevronRight,
-  Gem
+  Gem,
+  BookOpen
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function HomePage() {
-  const { leads } = useAppContext();
+  const { leads, transactions } = useAppContext();
 
   const stats = [
     { label: 'Today Leads', value: leads.length, icon: Users, color: 'text-blue-400' },
-    { label: 'Won Leads', value: leads.filter(l => l.status === 'Won').length, icon: Gem, color: 'text-green-400' },
+    { label: 'Total Sales', value: transactions.length, icon: Gem, color: 'text-green-400' },
   ];
 
   const coreActions = [
     { label: 'New Lead', icon: UserPlus, href: '/leads/new', color: 'bg-blue-500/10 text-blue-400' },
     { label: 'Quick POS', icon: ShoppingCart, href: '/billing', color: 'bg-green-500/10 text-green-400' },
-    { label: 'Metal Rates', icon: TrendingUp, href: '/rates', color: 'bg-highlight/10 text-highlight' },
+    { label: 'Sales Ledger', icon: BookOpen, href: '/ledger', color: 'bg-accent/10 text-accent' },
   ];
 
   const reportActions = [
