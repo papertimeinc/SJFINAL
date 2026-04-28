@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -18,7 +17,6 @@ export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
   const db = useFirestore();
-  const { staffMembers } = useAppContext();
   
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -26,6 +24,17 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Ensure Firebase services are hydrated before proceeding
+    if (!auth || !db) {
+      toast({ 
+        variant: "destructive", 
+        title: "System Loading", 
+        description: "Please wait a moment for the secure connection to initialize." 
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -49,21 +58,32 @@ export default function LoginPage() {
       }
 
       // 2. Check Staff Collection
-      const staffQuery = query(collection(db, 'staff'), where('username', '==', username), where('password', '==', password));
+      const staffQuery = query(
+        collection(db, 'staff'), 
+        where('username', '==', username), 
+        where('password', '==', password)
+      );
       const querySnapshot = await getDocs(staffQuery);
 
       if (!querySnapshot.empty) {
         // Staff found - Sign in anonymously as a "session"
-        // In a real app, we'd use Firebase Auth email/pass, but per requirements we use staff IDs
         await signInAnonymously(auth);
         router.push('/');
         toast({ title: `Welcome ${username}`, description: "Login successful." });
       } else {
-        toast({ variant: "destructive", title: "Auth Failed", description: "Invalid username or password." });
+        toast({ 
+          variant: "destructive", 
+          title: "Auth Failed", 
+          description: "Invalid username or password." 
+        });
       }
     } catch (error: any) {
-      console.error(error);
-      toast({ variant: "destructive", title: "Error", description: "Something went wrong during login." });
+      // Errors are handled centrally; displaying a helpful toast for the user
+      toast({ 
+        variant: "destructive", 
+        title: "Error", 
+        description: "An unexpected error occurred during authentication." 
+      });
     } finally {
       setLoading(false);
     }

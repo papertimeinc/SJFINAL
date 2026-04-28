@@ -1,28 +1,23 @@
-
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getFirestore, Firestore } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 
-let firebaseApp: FirebaseApp;
-let firestore: Firestore;
-let auth: Auth;
+let firebaseApp: FirebaseApp | undefined;
+let firestore: Firestore | undefined;
+let auth: Auth | undefined;
 
 export function initializeFirebase(): { app: FirebaseApp; db: Firestore; auth: Auth } {
   if (typeof window !== 'undefined') {
-    if (!getApps().length) {
-      firebaseApp = initializeApp(firebaseConfig);
-      firestore = getFirestore(firebaseApp);
-      auth = getAuth(firebaseApp);
-    } else {
-      firebaseApp = getApp();
+    if (!firebaseApp) {
+      const apps = getApps();
+      firebaseApp = apps.length > 0 ? apps[0] : initializeApp(firebaseConfig);
       firestore = getFirestore(firebaseApp);
       auth = getAuth(firebaseApp);
     }
-    return { app: firebaseApp, db: firestore, auth };
+    return { app: firebaseApp!, db: firestore!, auth: auth! };
   }
   
-  // Fallback for SSR
   return { 
     app: null as any, 
     db: null as any, 
