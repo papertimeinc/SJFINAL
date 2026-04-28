@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -7,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAppContext, Product, ProductVariant, CartItem } from '@/lib/store/app-context';
-import { Plus, X, Save, Zap, ShoppingBag } from 'lucide-react';
+import { useAppContext, Product, CartItem } from '@/lib/store/app-context';
+import { Plus, X, Save, Zap } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { calculateJewelryPrice } from '@/lib/jewelry-math';
 
 type Props = {
   isOpen: boolean;
@@ -23,9 +23,10 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
   const [type, setType] = useState<'weight' | 'piece'>('weight');
-  const [variantInputs, setVariantInputs] = useState(type === 'weight' ? '1, 2, 5, 10' : '1100, 2000');
+  const [variantInputs, setVariantInputs] = useState(type === 'weight' ? '1.0' : '1000');
   const [hsn, setHsn] = useState('7113');
   const [gst, setGst] = useState('3');
+  const [purity, setPurity] = useState('22K');
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -33,77 +34,58 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       return;
     }
 
-    const rawValues = variantInputs.split(',').map(v => parseFloat(v.trim())).filter(v => !isNaN(v));
-    if (rawValues.length === 0) {
-      toast({ variant: "destructive", title: "Error", description: "At least one variant value is required." });
+    const val = parseFloat(variantInputs.split(',')[0].trim());
+    if (isNaN(val)) {
+      toast({ variant: "destructive", title: "Error", description: "Invalid weight/price value." });
       return;
     }
 
-    const variants: ProductVariant[] = rawValues.map((val) => {
-      const variant: any = {
-        id: Math.random().toString(36).substr(2, 5),
-        type: type,
-        gst: parseFloat(gst),
-        hsn: hsn
-      };
+    const cat = categories.find(c => c.id === categoryId);
+    const metalKey = cat?.rateSource as 'gold' | 'silver';
+    const baseRate = (metalKey && purity) ? (rates[metalKey]?.[purity] || 0) : (cat?.customRate || 0);
 
-      if (type === 'piece') {
-        variant.price = val;
-      } else {
-        variant.metal = categoryId === 'c2' ? 'silver' : 'gold';
-        variant.purity = categoryId === 'c2' ? 'p999' : 'k22';
-      }
-      
-      return variant as ProductVariant;
+    const discountObj = { type: 'percent' as const, value: 0 };
+    const gstNum = parseFloat(gst);
+
+    const calc = calculateJewelryPrice({
+      variantType: type,
+      baseRate,
+      weight: type === 'weight' ? val : undefined,
+      price: type === 'piece' ? val : undefined,
+      purity: (metalKey) ? purity : undefined,
+      discount: discountObj,
+      gst: gstNum
     });
 
-    const productData = {
-      name,
+    // Register product in DB
+    const productId = addProduct({
       categoryId,
-      stock: 9999,
-      variants,
-      isActive: true,
-      subcategory: ''
-    };
-
-    const productId = addProduct(productData);
-
-    const categoryName = categories.find(c => c.id === categoryId)?.name || 'Misc';
-    const firstVariant = variants[0];
-    
-    let baseRate = 0;
-    let quantity = 1;
-
-    if (firstVariant.type === 'weight') {
-      const metal = firstVariant.metal || 'gold';
-      const purity = firstVariant.purity || 'k22';
-      baseRate = (rates[metal] as any)[purity] || 0;
-      quantity = rawValues[0];
-    } else {
-      baseRate = firstVariant.price || 0;
-      quantity = 1;
-    }
+      subcategory: name,
+      variantType: type,
+      weight: type === 'weight' ? val : undefined,
+      price: type === 'piece' ? val : undefined,
+      gst: gstNum,
+      hsn: hsn,
+      discount: discountObj,
+      purity: (metalKey) ? purity : undefined
+    });
 
     const cartItem: CartItem = {
       id: Math.random().toString(36).substr(2, 9),
       productId,
-      name,
-      category: categoryName,
-      quantity,
+      name: `${name} ${purity || ''}`.trim(),
+      category: cat?.name || 'Misc',
+      subcategory: name,
+      quantity: 1,
       unit: type === 'weight' ? 'grams' : 'pieces',
       baseRate,
-      discount1: 0,
-      discount2: 0,
-      valueAddition: 0,
-      gstType: 'Local',
+      discount: discountObj,
+      gst: gstNum,
       hsnCode: hsn,
-      subtotal: baseRate * quantity,
-      cgst: (baseRate * quantity * 0.03) / 2,
-      sgst: (baseRate * quantity * 0.03) / 2,
-      igst: 0,
-      utgst: 0,
-      total: (baseRate * quantity) * 1.03,
-      roundOff: 0
+      subtotal: calc.afterDiscount,
+      total: calc.finalTotal,
+      roundOff: 0,
+      purity: (metalKey) ? purity : undefined
     };
 
     toast({ title: "Product Created", description: `${name} saved and added to cart.` });
@@ -126,7 +108,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
 
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           <div className="space-y-1.5">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Product Name *</Label>
+            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Subcategory Name *</Label>
             <Input 
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -163,30 +145,24 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
 
           <div className="space-y-1.5">
             <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-              {type === 'weight' ? 'Weight Options (g, comma separated)' : 'Price Options (₹, comma separated)'}
+              {type === 'weight' ? 'Weight (grams)' : 'Fixed Price (₹)'}
             </Label>
             <Input 
               value={variantInputs}
               onChange={(e) => setVariantInputs(e.target.value)}
               className="bg-secondary/20 border-none font-mono text-sm h-12"
-              placeholder="e.g. 1, 2, 5"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">GST %</Label>
-              <Select value={gst} onValueChange={setGst}>
-                <SelectTrigger className="bg-secondary/20 border-none h-10 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="3">3% (Jewelry)</SelectItem>
-                  <SelectItem value="5">5%</SelectItem>
-                  <SelectItem value="12">12%</SelectItem>
-                  <SelectItem value="18">18%</SelectItem>
-                </SelectContent>
-              </Select>
+              <Input 
+                type="number"
+                value={gst}
+                onChange={(e) => setGst(e.target.value)}
+                className="bg-secondary/20 border-none h-10 font-mono text-xs"
+              />
             </div>
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">HSN Code</Label>

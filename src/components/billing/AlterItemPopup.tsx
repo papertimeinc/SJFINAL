@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo } from 'react';
@@ -23,6 +22,9 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
 
   if (!item) return null;
 
+  // Ensure discount object exists to prevent crashes
+  const safeDiscount = item.discount || { type: 'percent', value: 0 };
+
   const updateFields = (updates: Partial<CartItem>) => {
     const nextItem = { ...item, ...updates };
     const nextCalcs = calculateJewelryPrice({
@@ -31,7 +33,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
       weight: nextItem.unit === 'grams' ? nextItem.quantity : undefined,
       price: nextItem.unit === 'pieces' ? nextItem.baseRate : undefined,
       purity: nextItem.purity,
-      discount: nextItem.discount,
+      discount: nextItem.discount || safeDiscount,
       gst: nextItem.gst
     });
     
@@ -50,7 +52,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
       <DialogContent className="max-w-md w-[95%] glass-card p-0 border-none h-[80vh] flex flex-col overflow-hidden rounded-t-[2.5rem]">
         <DialogHeader className="p-6 pb-2 border-b border-white/10">
           <DialogTitle className="flex items-center gap-2 text-sm uppercase font-black tracking-widest">
-            <Edit3 className="h-4 w-4 text-accent" /> Alter Line Item
+            < Edit3 className="h-4 w-4 text-accent" /> Alter Line Item
           </DialogTitle>
         </DialogHeader>
 
@@ -69,8 +71,13 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
           <div className="p-4 bg-white/5 rounded-2xl space-y-3">
             <Label className="text-[10px] uppercase font-bold text-muted-foreground">Discount</Label>
             <div className="grid grid-cols-2 gap-3">
-              <Input type="number" value={item.discount.value || ''} onChange={(e) => updateFields({ discount: {...item.discount, value: parseFloat(e.target.value) || 0} })} className="bg-black/20 border-none" />
-              <div className="text-[10px] uppercase font-black text-accent flex items-center">{item.discount.type}</div>
+              <Input 
+                type="number" 
+                value={safeDiscount.value || ''} 
+                onChange={(e) => updateFields({ discount: { ...safeDiscount, value: parseFloat(e.target.value) || 0 } })} 
+                className="bg-black/20 border-none" 
+              />
+              <div className="text-[10px] uppercase font-black text-accent flex items-center">{safeDiscount.type}</div>
             </div>
           </div>
 
