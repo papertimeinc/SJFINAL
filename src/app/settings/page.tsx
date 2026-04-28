@@ -170,11 +170,9 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
   const [globalD1, setGlobalD1] = useState('0');
   const [globalD2, setGlobalD2] = useState('0');
 
-  const handleBulkAdd = () => {
-    const rawValues = bulkInput.split(',').map(v => v.trim()).filter(v => v !== '');
-    if (rawValues.length === 0) return;
-
-    const newVariants: ProductVariant[] = rawValues.map(val => {
+  const getVariantsFromInput = (input: string) => {
+    const rawValues = input.split(',').map(v => v.trim()).filter(v => v !== '');
+    return rawValues.map(val => {
       const variant: any = {
         id: Math.random().toString(36).substr(2, 5),
         type: bulkType,
@@ -193,6 +191,11 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
 
       return variant as ProductVariant;
     });
+  };
+
+  const handleBulkAdd = () => {
+    const newVariants = getVariantsFromInput(bulkInput);
+    if (newVariants.length === 0) return;
 
     setFormData({
       ...formData,
@@ -204,6 +207,33 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
 
   const removeVariant = (id: string) => {
     setFormData({ ...formData, variants: formData.variants.filter(v => v.id !== id) });
+  };
+
+  const handleFinalSave = () => {
+    if (!formData.name) {
+      toast({ variant: "destructive", title: "Missing Name", description: "Product Title is required." });
+      return;
+    }
+
+    let finalVariants = [...formData.variants];
+    
+    // Auto-parse variants if input has content but hasn't been added
+    if (finalVariants.length === 0 && bulkInput.trim()) {
+      const added = getVariantsFromInput(bulkInput);
+      finalVariants = [...added];
+    }
+
+    if (finalVariants.length === 0) {
+      toast({ variant: "destructive", title: "No Variants", description: "Define at least one weight or price option." });
+      return;
+    }
+
+    onSave({
+      ...formData,
+      variants: finalVariants,
+      subcategory: formData.subcategory || '',
+      notes: formData.notes || ''
+    });
   };
 
   return (
@@ -424,17 +454,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
           </Button>
           <Button 
             className="flex-[2] bg-highlight text-black hover:bg-highlight/90 font-black h-12 uppercase tracking-widest text-xs shadow-lg shadow-highlight/20" 
-            onClick={() => {
-              if (!formData.name) {
-                toast({ variant: "destructive", title: "Missing Name", description: "Product Title is required." });
-                return;
-              }
-              if (formData.variants.length === 0) {
-                toast({ variant: "destructive", title: "No Variants", description: "Define at least one weight or price option." });
-                return;
-              }
-              onSave(formData);
-            }}
+            onClick={handleFinalSave}
           >
             <Save className="h-4 w-4 mr-2" /> COMMIT INVENTORY
           </Button>

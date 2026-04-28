@@ -170,6 +170,20 @@ type AppContextType = {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// Helper to remove undefined values before sending to Firestore
+const sanitizeForFirestore = (obj: any): any => {
+  if (Array.isArray(obj)) {
+    return obj.map(v => sanitizeForFirestore(v));
+  } else if (obj !== null && typeof obj === 'object' && !(obj instanceof Date)) {
+    return Object.fromEntries(
+      Object.entries(obj)
+        .filter(([_, v]) => v !== undefined)
+        .map(([k, v]) => [k, sanitizeForFirestore(v)])
+    );
+  }
+  return obj;
+};
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const db = useFirestore();
 
@@ -177,7 +191,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
   const [currentStaff, setStaffState] = useState<Staff | null>(null);
 
-  // Persistence for current staff session
   useEffect(() => {
     const saved = localStorage.getItem('subhash_staff');
     if (saved) {
@@ -195,7 +208,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem('subhash_staff');
   }, []);
 
-  // Stabilized Queries
   const leadsQuery = useMemoFirebase(() => 
     db ? query(collection(db, 'leads'), orderBy('createdAt', 'desc')) : null, 
   [db]);
@@ -226,7 +238,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   [db]);
   const { data: staffData } = useCollection(staffQuery);
 
-  // Data Conversions
   const leads = useMemo(() => leadsData as Lead[] || [], [leadsData]);
   const products = useMemo(() => productsData as Product[] || [], [productsData]);
   const categories = useMemo(() => categoriesData as Category[] || [], [categoriesData]);
@@ -245,20 +256,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const now = new Date();
     const leadsRef = collection(db, 'leads');
     const newDoc = doc(leadsRef);
-    setDoc(newDoc, {
+    setDoc(newDoc, sanitizeForFirestore({
       ...leadData,
       id: newDoc.id,
       leadNumber: `L-${(leads.length + 1).toString().padStart(4, '0')}`,
       date: now.toLocaleDateString('en-GB'),
       time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       createdAt: serverTimestamp()
-    });
+    }));
     return newDoc.id;
   }, [db, leads.length]);
 
   const updateLeadStatus = useCallback((id: string, status: LeadStatus, updates?: Partial<Lead>) => {
     if (!db) return;
-    updateDoc(doc(db, 'leads', id), { ...updates, status });
+    updateDoc(doc(db, 'leads', id), sanitizeForFirestore({ ...updates, status }));
   }, [db]);
 
   const addCategory = useCallback((name: string) => {
@@ -277,13 +288,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!db) return '';
     const prodRef = collection(db, 'products');
     const newDoc = doc(prodRef);
-    setDoc(newDoc, { ...prodData, id: newDoc.id });
+    setDoc(newDoc, sanitizeForFirestore({ 
+      ...prodData, 
+      id: newDoc.id,
+      notes: prodData.notes || '',
+      subcategory: prodData.subcategory || ''
+    }));
     return newDoc.id;
   }, [db]);
 
   const updateProduct = useCallback((id: string, updates: any) => {
     if (!db) return;
-    updateDoc(doc(db, 'products', id), updates);
+    updateDoc(doc(db, 'products', id), sanitizeForFirestore(updates));
   }, [db]);
 
   const deleteProduct = useCallback((id: string) => {
@@ -294,7 +310,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateRates = useCallback((newRates: Rates) => {
     if (!db) return;
     const ratesDocRef = doc(db, 'daily_rates', 'current');
-    setDoc(ratesDocRef, { ...newRates, lastUpdated: new Date().toLocaleString() });
+    setDoc(ratesDocRef, sanitizeForFirestore({ ...newRates, lastUpdated: new Date().toLocaleString() }));
   }, [db]);
 
   const completeSale = useCallback((partyDetails: any) => {
@@ -315,7 +331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'finalized',
       createdAt: serverTimestamp()
     };
-    setDoc(newDoc, transaction);
+    setDoc(newDoc, sanitizeForFirestore(transaction));
     setCart([]);
     setDraft(null);
     return newDoc.id;
@@ -325,11 +341,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!db) return;
     const staffRef = collection(db, 'staff');
     const newDoc = doc(staffRef);
-    setDoc(newDoc, {
+    setDoc(newDoc, sanitizeForFirestore({
       ...staffData,
       id: newDoc.id,
       createdAt: serverTimestamp()
-    });
+    }));
   }, [db]);
 
   const deleteStaff = useCallback((id: string) => {

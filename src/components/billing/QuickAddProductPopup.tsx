@@ -57,7 +57,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       return variant as ProductVariant;
     });
 
-    const productId = addProduct({
+    const productData = {
       name,
       categoryId,
       stock: 999,
@@ -65,7 +65,9 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       isActive: true,
       subcategory: '',
       notes: ''
-    });
+    };
+
+    const productId = addProduct(productData);
 
     const categoryName = categories.find(c => c.id === categoryId)?.name || 'Misc';
     const firstVariant = variants[0];
