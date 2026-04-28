@@ -57,12 +57,17 @@ export type ProductVariant = {
   makingChargeType?: 'fixed' | 'percent';
   gst: number;
   hsn: string;
+  defaultDiscount1?: number;
+  defaultDiscount2?: number;
 };
 
 export type Product = {
   id: string;
   categoryId: string;
   name: string;
+  subcategory?: string;
+  isActive: boolean;
+  notes?: string;
   stock: number;
   variants: ProductVariant[];
 };
@@ -182,16 +187,17 @@ const INITIAL_PRODUCTS: Product[] = [
     id: 'p1',
     categoryId: 'c1',
     name: 'Standard Ring',
+    isActive: true,
     stock: 10,
     variants: [
       { id: 'v1', type: 'weight', metal: 'gold', purity: 'k22', makingCharge: 500, makingChargeType: 'fixed', gst: 3, hsn: '7113' },
-      { id: 'v2', type: 'custom', gst: 3, hsn: '7113' }
     ]
   },
   {
     id: 'p2',
     categoryId: 'c2',
     name: 'Heavy Payal',
+    isActive: true,
     stock: 5,
     variants: [
       { id: 'v3', type: 'weight', metal: 'silver', purity: 'p999', makingCharge: 10, makingChargeType: 'percent', gst: 3, hsn: '7114' }
