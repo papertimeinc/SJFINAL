@@ -16,13 +16,15 @@ import {
   Gem,
   BookOpen,
   Contact,
-  Trophy
+  Trophy,
+  ShieldCheck
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function HomePage() {
-  const { leads, transactions } = useAppContext();
+  const { leads, transactions, currentStaff } = useAppContext();
+  const role = currentStaff?.role || 'salesman';
 
   const stats = [
     { label: 'Today Leads', value: leads.length, icon: Users, color: 'text-blue-400' },
@@ -30,45 +32,54 @@ export default function HomePage() {
   ];
 
   const coreActions = [
-    { label: 'New Lead', icon: UserPlus, href: '/leads/new', color: 'bg-primary/10 text-primary' },
-    { label: 'Quick POS', icon: ShoppingCart, href: '/billing', color: 'bg-highlight/10 text-highlight' },
-    { label: 'Sales Ledger', icon: BookOpen, href: '/ledger', color: 'bg-blue-500/10 text-blue-400' },
-  ];
+    { label: 'New Lead', icon: UserPlus, href: '/leads/new', color: 'bg-primary/10 text-primary', roles: ['admin', 'cashier', 'salesman'] },
+    { label: 'Quick POS', icon: ShoppingCart, href: '/billing', color: 'bg-highlight/10 text-highlight', roles: ['admin', 'cashier'] },
+    { label: 'Sales Ledger', icon: BookOpen, href: '/ledger', color: 'bg-blue-500/10 text-blue-400', roles: ['admin', 'cashier'] },
+  ].filter(a => a.roles.includes(role));
 
   const reportActions = [
-    { label: 'Party Ledger', icon: Contact, href: '/parties', desc: 'Lifetime Party Records' },
-    { label: 'Daily Leads', icon: FileText, href: '/leads', desc: 'All/Won/Lost Status' },
-    { label: 'Leads Sheet', icon: TableIcon, href: '/leads/sheet', desc: 'Detailed Grid View' },
-    { label: 'Justify Loss', icon: AlertCircle, href: '/leads/justification', desc: 'Evidence for Lost Leads' },
-  ];
+    { label: 'Party Ledger', icon: Contact, href: '/parties', desc: 'Lifetime Party Records', roles: ['admin', 'cashier'] },
+    { label: 'Daily Leads', icon: FileText, href: '/leads', desc: 'All/Won/Lost Status', roles: ['admin', 'cashier', 'salesman'] },
+    { label: 'Leads Sheet', icon: TableIcon, href: '/leads/sheet', desc: 'Detailed Grid View', roles: ['admin', 'cashier', 'salesman'] },
+    { label: 'Justify Loss', icon: AlertCircle, href: '/leads/justification', desc: 'Evidence for Lost Leads', roles: ['admin', 'cashier', 'salesman'] },
+  ].filter(a => a.roles.includes(role));
 
   return (
     <div className="space-y-6 pb-10">
       <header className="flex flex-col gap-1">
-        <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-tighter text-highlight italic">
-          <Trophy className="h-2 w-2" /> Indian Iconic Award Winner
+        <div className="flex justify-between items-start">
+          <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-tighter text-highlight italic">
+            <Trophy className="h-2 w-2" /> Indian Iconic Award Winner
+          </div>
+          <div className="flex items-center gap-1.5 bg-white/5 px-2.5 py-1 rounded-full border border-white/5">
+            <ShieldCheck className="h-3 w-3 text-accent" />
+            <span className="text-[8px] font-black uppercase text-accent tracking-widest">{currentStaff?.name || 'Staff'}</span>
+            <span className="text-[7px] text-muted-foreground uppercase font-bold opacity-50">• {role}</span>
+          </div>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight text-primary">Subhash Jewellers</h1>
+        <h1 className="text-3xl font-black tracking-tighter text-primary uppercase">Subhash Jewellers</h1>
         <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Digital ERP Dashboard</p>
       </header>
 
-      {/* Stats Summary */}
-      <div className="grid grid-cols-2 gap-3">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="glass-card border-none">
-            <CardContent className="p-4 flex flex-col items-center text-center gap-1">
-              <stat.icon className={cn("h-5 w-5 mb-1", stat.color)} />
-              <div className="text-xl font-black">{stat.value}</div>
-              <div className="text-[9px] uppercase font-bold text-muted-foreground">{stat.label}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {/* Stats Summary - Admins and Cashiers only */}
+      {(role === 'admin' || role === 'cashier') && (
+        <div className="grid grid-cols-2 gap-3">
+          {stats.map((stat) => (
+            <Card key={stat.label} className="glass-card border-none">
+              <CardContent className="p-4 flex flex-col items-center text-center gap-1">
+                <stat.icon className={cn("h-5 w-5 mb-1", stat.color)} />
+                <div className="text-xl font-black">{stat.value}</div>
+                <div className="text-[9px] uppercase font-bold text-muted-foreground">{stat.label}</div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {/* Core Quick Actions Grid */}
       <section className="space-y-3">
         <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground px-1">Core Operations</h2>
-        <div className="grid grid-cols-3 gap-2">
+        <div className={cn("grid gap-2", coreActions.length === 1 ? "grid-cols-1" : "grid-cols-3")}>
           {coreActions.map((action) => (
             <Link key={action.label} href={action.href} className="block">
               <Button 
@@ -115,22 +126,24 @@ export default function HomePage() {
             </Link>
           ))}
           
-          <Link href="/settings" className="block">
-            <Card className="glass-card border-none border-t border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group">
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="p-2 rounded-lg bg-primary/20 text-primary">
-                    <Settings className="h-5 w-5" />
+          {role === 'admin' && (
+            <Link href="/settings" className="block">
+              <Card className="glass-card border-none border-t border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="p-2 rounded-lg bg-primary/20 text-primary">
+                      <Settings className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-black uppercase tracking-tight text-primary">Admin Panel</div>
+                      <div className="text-[10px] text-primary/70 font-medium">Inventory & Category Controls</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-sm font-black uppercase tracking-tight text-primary">Admin Panel</div>
-                    <div className="text-[10px] text-primary/70 font-medium">Inventory & Category Controls</div>
-                  </div>
-                </div>
-                <ChevronRight className="h-4 w-4 text-primary/30" />
-              </CardContent>
-            </Card>
-          </Link>
+                  <ChevronRight className="h-4 w-4 text-primary/30" />
+                </CardContent>
+              </Card>
+            </Link>
+          )}
         </div>
       </section>
 

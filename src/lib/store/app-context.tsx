@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { 
   collection, 
   doc, 
@@ -10,11 +10,14 @@ import {
   deleteDoc, 
   serverTimestamp,
   query,
-  orderBy
+  orderBy,
+  where,
+  getDocs
 } from 'firebase/firestore';
 import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 
 export type LeadStatus = 'Won' | 'Lost' | 'Pending';
+export type StaffRole = 'admin' | 'cashier' | 'salesman';
 
 export type Lead = {
   id: string;
@@ -53,6 +56,8 @@ export type ProductVariant = {
   makingChargeType?: 'fixed' | 'percent';
   gst: number;
   hsn: string;
+  defaultDiscount1?: number;
+  defaultDiscount2?: number;
 };
 
 export type Product = {
@@ -62,6 +67,8 @@ export type Product = {
   isActive: boolean;
   stock: number;
   variants: ProductVariant[];
+  subcategory?: string;
+  notes?: string;
 };
 
 export type Category = {
@@ -122,8 +129,6 @@ export type Transaction = {
   status: 'finalized' | 'cancelled';
 };
 
-export type StaffRole = 'admin' | 'cashier' | 'salesman';
-
 export type Staff = {
   id: string;
   name: string;
@@ -159,6 +164,8 @@ type AppContextType = {
   staffMembers: Staff[];
   addStaff: (staff: Omit<Staff, 'id' | 'createdAt'>) => void;
   deleteStaff: (id: string) => void;
+  logoutStaff: () => void;
+  setCurrentStaff: (staff: Staff) => void;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -168,6 +175,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
+  const [currentStaff, setStaffState] = useState<Staff | null>(null);
+
+  // Persistence for current staff session
+  useEffect(() => {
+    const saved = localStorage.getItem('subhash_staff');
+    if (saved) {
+      try { setStaffState(JSON.parse(saved)); } catch (e) {}
+    }
+  }, []);
+
+  const setCurrentStaff = useCallback((staff: Staff) => {
+    setStaffState(staff);
+    localStorage.setItem('subhash_staff', JSON.stringify(staff));
+  }, []);
+
+  const logoutStaff = useCallback(() => {
+    setStaffState(null);
+    localStorage.removeItem('subhash_staff');
+  }, []);
 
   // Stabilized Queries
   const leadsQuery = useMemoFirebase(() => 
@@ -206,15 +232,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const categories = useMemo(() => categoriesData as Category[] || [], [categoriesData]);
   const transactions = useMemo(() => transactionsData as Transaction[] || [], [transactionsData]);
   const staffMembers = useMemo(() => staffData as Staff[] || [], [staffData]);
-
-  // Implicit Admin Staff (Auth Bypass)
-  const currentStaff = useMemo(() => ({
-    id: 'system-admin',
-    name: 'Super Admin',
-    role: 'admin' as StaffRole,
-    username: 'admin',
-    createdAt: null
-  }), []);
 
   const rates = useMemo(() => (ratesData as any) || {
     gold: { k24: 7500, k22: 6875, k20: 6250, k18: 5625, k14: 4375 },
@@ -336,8 +353,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentStaff,
     staffMembers,
     addStaff,
-    deleteStaff
-  }), [leads, categories, products, cart, transactions, rates, draft, currentStaff, staffMembers, addLead, updateLeadStatus, addCategory, deleteCategory, addProduct, updateProduct, deleteProduct, updateRates, completeSale, addStaff, deleteStaff]);
+    deleteStaff,
+    logoutStaff,
+    setCurrentStaff
+  }), [leads, categories, products, cart, transactions, rates, draft, currentStaff, staffMembers, addLead, updateLeadStatus, addCategory, deleteCategory, addProduct, updateProduct, deleteProduct, updateRates, completeSale, addStaff, deleteStaff, logoutStaff, setCurrentStaff]);
 
   return (
     <AppContext.Provider value={contextValue}>
