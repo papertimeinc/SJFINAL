@@ -60,11 +60,10 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
     const productData = {
       name,
       categoryId,
-      stock: 999,
+      stock: 9999,
       variants,
       isActive: true,
-      subcategory: '',
-      notes: ''
+      subcategory: ''
     };
 
     const productId = addProduct(productData);

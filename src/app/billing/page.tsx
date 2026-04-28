@@ -36,6 +36,7 @@ export default function CartUpdationPage() {
 
   const filteredProducts = useMemo(() => {
     return products.filter(p => 
+      p.isActive &&
       p.categoryId === selectedCategoryId && 
       p.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
@@ -162,15 +163,11 @@ export default function CartUpdationPage() {
             <Button
               key={prod.id}
               variant="outline"
-              className={cn(
-                "h-20 flex flex-col gap-1.5 glass-card border-white/5 hover:border-accent/40 active:scale-95 transition-all",
-                prod.stock <= 0 && "opacity-40 grayscale pointer-events-none"
-              )}
+              className="h-20 flex flex-col gap-1.5 glass-card border-white/5 hover:border-accent/40 active:scale-95 transition-all"
               onClick={() => handleProductClick(prod)}
             >
-              <div className="flex justify-between w-full px-1">
+              <div className="flex justify-start w-full px-1">
                 <Package className="h-3.5 w-3.5 text-accent" />
-                <span className="text-[8px] font-black px-1 rounded bg-black/40 text-muted-foreground">S:{prod.stock}</span>
               </div>
               <span className="text-[10px] font-black uppercase text-center leading-tight line-clamp-2">{prod.name}</span>
             </Button>

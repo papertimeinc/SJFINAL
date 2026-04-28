@@ -109,8 +109,8 @@ export default function AdminInventoryPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none">Stock</div>
-                    <div className="text-2xl font-black text-highlight">{prod.stock}</div>
+                    <div className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none">Status</div>
+                    <div className="text-xs font-black text-highlight">{prod.isActive ? 'ACTIVE' : 'INACTIVE'}</div>
                   </div>
                 </CardContent>
               </Card>
@@ -150,7 +150,6 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
     categoryId: product.categoryId,
     subcategory: product.subcategory || '',
     isActive: product.isActive,
-    notes: product.notes || '',
     stock: product.stock,
     variants: product.variants
   } : {
@@ -158,8 +157,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
     categoryId: categories[0]?.id || '',
     subcategory: '',
     isActive: true,
-    notes: '',
-    stock: 0,
+    stock: 9999,
     variants: []
   });
 
@@ -231,8 +229,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
     onSave({
       ...formData,
       variants: finalVariants,
-      subcategory: formData.subcategory || '',
-      notes: formData.notes || ''
+      subcategory: formData.subcategory || ''
     });
   };
 
@@ -414,35 +411,6 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
                     <Input type="number" value={globalD2} onChange={(e) => setGlobalD2(e.target.value)} className="h-10 text-xs bg-secondary/20 border-none font-mono" />
                   </div>
                 </div>
-              </div>
-            </section>
-
-            <Separator className="bg-white/5" />
-
-            <section className="space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <FileText className="h-4 w-4 text-muted-foreground" />
-                <h3 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">5. Additional Settings</h3>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-[9px] uppercase font-bold text-muted-foreground">Opening Stock</Label>
-                  <Input 
-                    type="number" 
-                    value={formData.stock || 0} 
-                    onChange={(e) => setFormData({...formData, stock: parseInt(e.target.value) || 0})}
-                    className="bg-secondary/20 h-10 border-none font-mono text-highlight"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[9px] uppercase font-bold text-muted-foreground">Internal Notes</Label>
-                <Textarea 
-                  value={formData.notes || ''} 
-                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  placeholder="e.g. Handle with care, unique antique finish"
-                  className="bg-secondary/20 border-none text-xs min-h-[60px]"
-                />
               </div>
             </section>
           </div>
