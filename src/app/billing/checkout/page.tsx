@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -92,7 +93,7 @@ export default function PaymentDetailsPage() {
           <h1 className="text-xl font-bold">Payment Details</h1>
         </div>
         <div className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
-          Step 3 of 4
+          Step 2 of 3
         </div>
       </header>
 

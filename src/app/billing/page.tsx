@@ -47,12 +47,17 @@ export default function CartUpdationPage() {
       <div className="h-[40%] flex flex-col border-b border-border bg-card/20 overflow-hidden">
         <header className="px-4 py-2 border-b border-border bg-card flex justify-between items-center shrink-0">
           <div className="flex items-center gap-2">
-            <ShoppingCart className="h-4 w-4 text-accent" />
+            <ShoppingCart className="h-4 w-4 text-primary" />
             <h1 className="text-[10px] font-black uppercase tracking-widest">Active Cart</h1>
           </div>
-          <div className="text-right">
-            <div className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Net Total</div>
-            <div className="text-lg font-black text-highlight">₹{Math.round(totalAmount).toLocaleString()}</div>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <div className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Net Total</div>
+              <div className="text-lg font-black text-highlight">₹{Math.round(totalAmount).toLocaleString()}</div>
+            </div>
+            <div className="text-[10px] font-black uppercase text-muted-foreground/50 tracking-widest border-l border-border/50 pl-3">
+              Step 1 of 3
+            </div>
           </div>
         </header>
 
@@ -103,7 +108,7 @@ export default function CartUpdationPage() {
         </div>
       </div>
 
-      {/* Middle: Actions Bar (Fixed 8%) */}
+      {/* Middle: Actions Bar (Fixed 56px) */}
       <div className="h-14 bg-zinc-900 border-b border-border flex items-center px-2 gap-2 overflow-x-auto no-scrollbar shrink-0">
         <Button variant="outline" size="sm" onClick={() => clearCart()} className="h-9 px-3 gap-1.5 text-[10px] font-black border-red-500/20 text-red-400">
           <Eraser className="h-3.5 w-3.5" /> CLEAR
@@ -176,10 +181,10 @@ export default function CartUpdationPage() {
         </Button>
         <Button 
           className="flex-[2] h-12 bg-highlight text-black hover:bg-highlight/90 font-black text-xs uppercase shadow-lg shadow-highlight/20"
-          onClick={() => router.push('/billing/details')}
+          onClick={() => router.push('/billing/checkout')}
           disabled={cart.length === 0}
         >
-          STEP 2: CALCULATIONS <ChevronRight className="ml-2 h-4 w-4" />
+          STEP 2: PAYMENT <ChevronRight className="ml-2 h-4 w-4" />
         </Button>
       </footer>
 
