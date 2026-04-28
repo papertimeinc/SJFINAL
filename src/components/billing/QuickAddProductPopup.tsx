@@ -23,7 +23,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
   const [type, setType] = useState<'weight' | 'piece'>('weight');
-  const [variantInputs, setVariantInputs] = useState<string>(type === 'weight' ? '1, 2, 5, 10' : '1100, 2000');
+  const [variantInputs, setVariantInputs] = useState(type === 'weight' ? '1, 2, 5, 10' : '1100, 2000');
   const [hsn, setHsn] = useState('7113');
   const [gst, setGst] = useState('3');
 
@@ -39,7 +39,6 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       return;
     }
 
-    // Create variants based on the input
     const variants: ProductVariant[] = rawValues.map((val, idx) => ({
       id: Math.random().toString(36).substr(2, 5),
       type: type,
@@ -53,7 +52,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
     const productId = addProduct({
       name,
       categoryId,
-      stock: 999, // Opening stock for quick add
+      stock: 999,
       variants
     });
 
@@ -102,8 +101,8 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md w-[95%] glass-card p-0 overflow-hidden border-none rounded-2xl">
-        <DialogHeader className="p-4 bg-highlight/10 border-b border-highlight/20 flex flex-row items-center justify-between space-y-0">
+      <DialogContent className="max-w-md w-[95%] glass-card p-0 overflow-hidden border-none rounded-2xl h-[85dvh] flex flex-col">
+        <header className="p-5 bg-highlight/10 border-b border-highlight/20 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <Zap className="h-4 w-4 text-highlight" />
             <DialogTitle className="text-sm font-black uppercase tracking-tight">Quick Add Product</DialogTitle>
@@ -111,24 +110,24 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
           <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 rounded-full">
             <X className="h-4 w-4" />
           </Button>
-        </DialogHeader>
+        </header>
 
-        <div className="p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-6">
           <div className="space-y-1.5">
             <Label className="text-[10px] uppercase font-bold text-muted-foreground">Product Name *</Label>
             <Input 
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Traditional Jhumka"
-              className="bg-secondary/20 border-none font-bold"
+              className="bg-secondary/20 border-none font-bold h-12"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Category</Label>
               <Select value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger className="bg-secondary/20 border-none h-9 text-xs">
+                <SelectTrigger className="bg-secondary/20 border-none h-10 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -139,7 +138,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Pricing Type</Label>
               <Select value={type} onValueChange={(v: any) => setType(v)}>
-                <SelectTrigger className="bg-secondary/20 border-none h-9 text-xs">
+                <SelectTrigger className="bg-secondary/20 border-none h-10 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -157,16 +156,16 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
             <Input 
               value={variantInputs}
               onChange={(e) => setVariantInputs(e.target.value)}
-              className="bg-secondary/20 border-none font-mono text-sm"
+              className="bg-secondary/20 border-none font-mono text-sm h-12"
               placeholder="e.g. 1, 2, 5"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">GST %</Label>
               <Select value={gst} onValueChange={setGst}>
-                <SelectTrigger className="bg-secondary/20 border-none h-9 text-xs">
+                <SelectTrigger className="bg-secondary/20 border-none h-10 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -182,21 +181,21 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
               <Input 
                 value={hsn}
                 onChange={(e) => setHsn(e.target.value)}
-                className="bg-secondary/20 border-none h-9 font-mono text-xs"
+                className="bg-secondary/20 border-none h-10 font-mono text-xs"
               />
             </div>
           </div>
         </div>
 
-        <DialogFooter className="p-4 bg-card border-t border-border flex gap-2 sm:gap-0">
-          <Button variant="outline" onClick={onClose} className="flex-1 font-bold text-[10px]">CANCEL</Button>
+        <footer className="p-5 bg-card border-t border-border flex gap-3 shrink-0 safe-bottom">
+          <Button variant="outline" onClick={onClose} className="flex-1 font-bold text-[10px] h-12">CANCEL</Button>
           <Button 
             onClick={handleSave}
-            className="flex-[2] bg-highlight text-black font-black hover:bg-highlight/90 text-[10px] uppercase tracking-widest shadow-lg shadow-highlight/20"
+            className="flex-[2] bg-highlight text-black font-black hover:bg-highlight/90 text-[10px] uppercase tracking-widest shadow-lg shadow-highlight/20 h-12"
           >
-            <Save className="h-4 w-4 mr-2" /> SAVE & ADD TO CART
+            <Save className="h-4 w-4 mr-2" /> SAVE & ADD
           </Button>
-        </DialogFooter>
+        </footer>
       </DialogContent>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo } from 'react';
@@ -51,7 +52,6 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
   const updateFields = (updates: Partial<CartItem>) => {
     const newItem = { ...item, ...updates };
     
-    // Recalculate based on jewelry rules
     const base = newItem.baseRate * newItem.quantity;
     const afterD1 = base * (1 - newItem.discount1 / 100);
     const afterD2 = afterD1 * (1 - newItem.discount2 / 100);
@@ -89,15 +89,14 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
 
   return (
     <Dialog open={!!item} onOpenChange={onClose}>
-      <DialogContent className="max-w-md w-[95%] glass-card p-4 border-none h-[90vh] flex flex-col overflow-hidden rounded-t-[2.5rem]">
-        <DialogHeader className="pb-2 border-b border-white/10">
+      <DialogContent className="max-w-md w-[95%] glass-card p-0 border-none h-[92vh] flex flex-col overflow-hidden rounded-t-[2.5rem]">
+        <DialogHeader className="p-6 pb-2 border-b border-white/10 shrink-0">
           <DialogTitle className="flex items-center gap-2 text-sm uppercase font-black tracking-widest">
             <Edit3 className="h-4 w-4 text-accent" /> Alter Calculations
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-4 py-4 pr-1 scroll-smooth">
-          {/* Base Info */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Market Rate (₹)</Label>
@@ -121,8 +120,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
 
           <Separator className="bg-white/5" />
 
-          {/* Audit Flow Breakdown */}
-          <div className="space-y-3 bg-white/5 p-3 rounded-2xl">
+          <div className="space-y-3 bg-white/5 p-4 rounded-2xl">
             <CalculationStep label="1. Base Value" val={calculations.base} />
             
             <div className="grid grid-cols-2 gap-3 pt-2">
@@ -174,7 +172,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
             </RadioGroup>
           </div>
 
-          <div className="bg-highlight/10 p-4 rounded-2xl border border-highlight/20 space-y-3">
+          <div className="bg-highlight/10 p-5 rounded-2xl border border-highlight/20 space-y-3">
             <div className="flex justify-between items-center text-[10px]">
               <span className="text-muted-foreground uppercase font-bold">Tax (3%)</span>
               <span className="font-mono text-highlight">₹{Math.round(calculations.gstTotal).toLocaleString()}</span>
@@ -197,12 +195,12 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
           </div>
         </div>
 
-        <DialogFooter className="flex-row gap-2 pt-4 border-t border-white/10 bg-card/50">
+        <footer className="p-6 border-t border-white/10 bg-card shrink-0 flex gap-3 safe-bottom">
           <Button variant="outline" className="flex-1 font-bold h-12 uppercase tracking-widest text-xs" onClick={onClose}>Close</Button>
           <Button className="flex-1 bg-highlight text-black font-black h-12 uppercase tracking-widest text-xs" onClick={onSave}>
             Done
           </Button>
-        </DialogFooter>
+        </footer>
       </DialogContent>
     </Dialog>
   );

@@ -11,7 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Trash2, Edit3, Package, Layers, Save, X, Zap, ListPlus, ShieldCheck, Tag, FileText, ChevronRight } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -199,16 +198,9 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
     setFormData({ ...formData, variants: formData.variants.filter(v => v.id !== id) });
   };
 
-  const updateVariant = (id: string, updates: Partial<ProductVariant>) => {
-    setFormData({
-      ...formData,
-      variants: formData.variants.map(v => v.id === id ? { ...v, ...updates } : v)
-    });
-  };
-
   return (
     <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-hidden">
-      <Card className="w-full max-w-xl glass-card border-none rounded-t-[2.5rem] sm:rounded-3xl flex flex-col h-[94dvh] sm:h-auto sm:max-h-[90dvh] shadow-2xl relative border-t border-white/10">
+      <Card className="w-full max-w-xl glass-card border-none rounded-t-[2.5rem] sm:rounded-3xl flex flex-col h-[95dvh] sm:h-auto sm:max-h-[90dvh] shadow-2xl relative border-t border-white/10">
         <header className="p-6 border-b border-white/5 flex justify-between items-center shrink-0">
           <div>
             <h2 className="text-xl font-black uppercase tracking-tight text-highlight">
@@ -221,10 +213,9 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
           </Button>
         </header>
 
-        <ScrollArea className="flex-1 min-h-0">
+        <div className="flex-1 overflow-y-auto">
           <div className="p-6 space-y-8 pb-10">
             
-            {/* 1. Basic Information */}
             <section className="space-y-4">
               <div className="flex items-center gap-2 mb-2">
                 <Tag className="h-4 w-4 text-accent" />
@@ -280,7 +271,6 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
 
             <Separator className="bg-white/5" />
 
-            {/* 2. Product Type & Variant Definition */}
             <section className="space-y-4">
               <div className="flex items-center gap-2 mb-2">
                 <Zap className="h-4 w-4 text-highlight" />
@@ -318,7 +308,6 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
                 </div>
               </div>
 
-              {/* List of Configured Variants */}
               <div className="space-y-3">
                 {formData.variants.map((variant, idx) => (
                   <div key={variant.id} className="p-3 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center group">
@@ -343,7 +332,6 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
 
             <Separator className="bg-white/5" />
 
-            {/* 3. Tax & Pricing Defaults */}
             <section className="grid grid-cols-2 gap-8">
               <div className="space-y-4">
                 <div className="flex items-center gap-2 mb-2">
@@ -393,7 +381,6 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
 
             <Separator className="bg-white/5" />
 
-            {/* 5. Additional Settings */}
             <section className="space-y-4">
               <div className="flex items-center gap-2 mb-2">
                 <FileText className="h-4 w-4 text-muted-foreground" />
@@ -421,7 +408,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
               </div>
             </section>
           </div>
-        </ScrollArea>
+        </div>
 
         <footer className="p-6 border-t border-white/5 flex gap-4 shrink-0 safe-bottom bg-card/80 backdrop-blur-xl">
           <Button variant="outline" className="flex-1 font-bold h-12 uppercase tracking-widest text-[10px]" onClick={onClose}>
