@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAppContext } from '@/lib/store/app-context';
@@ -15,20 +16,13 @@ import {
   Gem,
   BookOpen,
   Contact,
-  Trophy,
-  Database
+  Trophy
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import { useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { toast } from '@/hooks/use-toast';
-import { useState } from 'react';
 
 export default function HomePage() {
   const { leads, transactions } = useAppContext();
-  const db = useFirestore();
-  const [isTesting, setIsTesting] = useState(false);
 
   const stats = [
     { label: 'Today Leads', value: leads.length, icon: Users, color: 'text-blue-400' },
@@ -48,27 +42,6 @@ export default function HomePage() {
     { label: 'Justify Loss', icon: AlertCircle, href: '/leads/justification', desc: 'Evidence for Lost Leads' },
   ];
 
-  const handleTestSave = () => {
-    if (!db) {
-      toast({ variant: "destructive", title: "Error", description: "Database not initialized" });
-      return;
-    }
-    setIsTesting(true);
-    addDoc(collection(db, 'test_data'), {
-      message: "hello",
-      time: serverTimestamp()
-    })
-    .then(() => {
-      toast({ title: "Success", description: "Document saved to test_data!" });
-    })
-    .catch((e: any) => {
-      toast({ variant: "destructive", title: "Error", description: e.message });
-    })
-    .finally(() => {
-      setIsTesting(false);
-    });
-  };
-
   return (
     <div className="space-y-6 pb-10">
       <header className="flex flex-col gap-1">
@@ -78,19 +51,6 @@ export default function HomePage() {
         <h1 className="text-3xl font-bold tracking-tight text-primary">Subhash Jewellers</h1>
         <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Digital ERP Dashboard</p>
       </header>
-
-      {/* Test Connectivity Button */}
-      <section className="px-1">
-        <Button 
-          variant="outline" 
-          onClick={handleTestSave} 
-          disabled={isTesting}
-          className="w-full bg-accent/5 border-accent/20 text-accent font-black uppercase text-[10px] tracking-widest h-12 gap-2"
-        >
-          <Database className={cn("h-4 w-4", isTesting && "animate-spin")} />
-          {isTesting ? "Saving..." : "Test Save (Connectivity Check)"}
-        </Button>
-      </section>
 
       {/* Stats Summary */}
       <div className="grid grid-cols-2 gap-3">

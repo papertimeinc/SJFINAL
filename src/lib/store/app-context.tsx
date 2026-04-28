@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
@@ -206,10 +207,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const transactions = useMemo(() => transactionsData as Transaction[] || [], [transactionsData]);
   const staffMembers = useMemo(() => staffData as Staff[] || [], [staffData]);
 
-  // Mock Admin Staff for local/open usage
+  // Implicit Admin Staff (Auth Bypass)
   const currentStaff = useMemo(() => ({
-    id: 'mock-admin',
-    name: 'Auto Admin',
+    id: 'system-admin',
+    name: 'Super Admin',
     role: 'admin' as StaffRole,
     username: 'admin',
     createdAt: null
