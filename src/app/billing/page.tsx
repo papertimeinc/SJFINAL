@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useAppContext, Product, CartItem } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,12 +17,19 @@ export default function CartUpdationPage() {
   const router = useRouter();
   const { cart, removeFromCart, categories, products, clearCart, addToCart } = useAppContext();
   
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(categories[0]?.id || '');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isVariantPopupOpen, setIsVariantPopupOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CartItem | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Ensure a category is selected once categories load
+  useEffect(() => {
+    if (categories.length > 0 && !selectedCategoryId) {
+      setSelectedCategoryId(categories[0].id);
+    }
+  }, [categories, selectedCategoryId]);
 
   const handleProductClick = useCallback((product: Product) => {
     setSelectedProduct(product);
@@ -36,9 +43,8 @@ export default function CartUpdationPage() {
 
   const filteredProducts = useMemo(() => {
     return products.filter(p => 
-      p.isActive &&
       p.categoryId === selectedCategoryId && 
-      p.name.toLowerCase().includes(searchTerm.toLowerCase())
+      (p.subcategory || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [products, selectedCategoryId, searchTerm]);
 
@@ -159,19 +165,28 @@ export default function CartUpdationPage() {
 
         {/* Right: Products Grid */}
         <div className="flex-1 p-2 grid grid-cols-2 gap-2 overflow-y-auto content-start bg-background/50">
-          {filteredProducts.map((prod) => (
-            <Button
-              key={prod.id}
-              variant="outline"
-              className="h-20 flex flex-col gap-1.5 glass-card border-white/5 hover:border-accent/40 active:scale-95 transition-all"
-              onClick={() => handleProductClick(prod)}
-            >
-              <div className="flex justify-start w-full px-1">
-                <Package className="h-3.5 w-3.5 text-accent" />
-              </div>
-              <span className="text-[10px] font-black uppercase text-center leading-tight line-clamp-2">{prod.name}</span>
-            </Button>
-          ))}
+          {filteredProducts.length === 0 ? (
+            <div className="col-span-2 text-center py-10 text-[10px] text-muted-foreground uppercase font-black italic">
+              No items in this category
+            </div>
+          ) : (
+            filteredProducts.map((prod) => (
+              <Button
+                key={prod.id}
+                variant="outline"
+                className="h-20 flex flex-col gap-1.5 glass-card border-white/5 hover:border-accent/40 active:scale-95 transition-all"
+                onClick={() => handleProductClick(prod)}
+              >
+                <div className="flex justify-start w-full px-1">
+                  <Package className="h-3.5 w-3.5 text-accent" />
+                </div>
+                <span className="text-[10px] font-black uppercase text-center leading-tight line-clamp-2">{prod.subcategory}</span>
+                {prod.purity && (
+                  <span className="text-[8px] font-bold text-muted-foreground">{prod.purity}</span>
+                )}
+              </Button>
+            ))
+          )}
         </div>
       </div>
 
