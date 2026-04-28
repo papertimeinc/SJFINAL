@@ -2,13 +2,13 @@
 "use client";
 
 import { useState, useMemo } from 'react';
-import { useAppContext, Product, Category, RateSource, PURITY_MAP } from '@/lib/store/app-context';
+import { useAppContext, Product, Category, RateSource, ProductVariant } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Trash2, Edit3, Package, Layers, Save, X, Zap, ListPlus, ShieldCheck, Tag, FileText, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Edit3, Save, X, Layers } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
@@ -133,9 +133,12 @@ export default function AdminInventoryPage() {
                   </div>
                   <CardContent className="p-4">
                     <h3 className="font-black text-lg uppercase leading-tight">{prod.subcategory}</h3>
-                    <div className="flex gap-4 mt-2 text-[10px] font-bold text-muted-foreground uppercase">
-                      <span>Type: {prod.variantType}</span>
-                      <span>{prod.variantType === 'weight' ? `${prod.weight}g` : `₹${prod.price}`}</span>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {prod.variants.map((v, i) => (
+                        <span key={i} className="text-[8px] font-black bg-white/5 px-2 py-1 rounded-md border border-white/10 uppercase">
+                          {v.type === 'weight' ? `${v.weight}g` : `₹${v.price}`}
+                        </span>
+                      ))}
                     </div>
                   </CardContent>
                 </Card>
@@ -174,24 +177,37 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
   const [catId, setCatId] = useState(product?.categoryId || categories[0]?.id || '');
   const [purity, setPurity] = useState(product?.purity || '');
   const [subcategory, setSubcategory] = useState(product?.subcategory || '');
-  const [variantType, setVariantType] = useState<'weight' | 'piece'>(product?.variantType || 'weight');
-  const [weight, setWeight] = useState(product?.weight || 0);
-  const [price, setPrice] = useState(product?.price || 0);
   const [gst, setGst] = useState(product?.gst || 3);
   const [hsn, setHsn] = useState(product?.hsn || '7113');
   const [discount, setDiscount] = useState(product?.discount || { type: 'percent', value: 0 });
+  const [variants, setVariants] = useState<ProductVariant[]>(product?.variants || []);
+
+  const [newVarType, setNewVarType] = useState<'weight' | 'piece'>('weight');
+  const [newVarVal, setNewVarVal] = useState<number>(0);
 
   const selectedCat = categories.find(c => c.id === catId);
   const showPurity = selectedCat?.rateSource === 'gold' || selectedCat?.rateSource === 'silver';
   const purityOptions = selectedCat?.rateSource === 'gold' ? ['24K', '22K', '18K'] : ['999', '925', '800'];
 
+  const handleAddVariant = () => {
+    if (newVarVal <= 0) return;
+    const newVar: ProductVariant = {
+      id: Math.random().toString(36).substr(2, 9),
+      type: newVarType,
+      weight: newVarType === 'weight' ? newVarVal : undefined,
+      price: newVarType === 'piece' ? newVarVal : undefined
+    };
+    setVariants([...variants, newVar]);
+    setNewVarVal(0);
+  };
+
+  const removeVariant = (id: string) => {
+    setVariants(variants.filter(v => v.id !== id));
+  };
+
   const handleSubmit = () => {
-    if (variantType === 'weight' && weight <= 0) {
-      toast({ variant: "destructive", title: "Invalid Weight", description: "Weight must be greater than 0." });
-      return;
-    }
-    if (variantType === 'piece' && price <= 0) {
-      toast({ variant: "destructive", title: "Invalid Price", description: "Price must be greater than 0." });
+    if (variants.length === 0) {
+      toast({ variant: "destructive", title: "Missing Variants", description: "Add at least one weight or price variant." });
       return;
     }
     if (showPurity && !purity) {
@@ -203,9 +219,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
       categoryId: catId,
       purity: showPurity ? purity : undefined,
       subcategory,
-      variantType,
-      weight: variantType === 'weight' ? weight : undefined,
-      price: variantType === 'piece' ? price : undefined,
+      variants,
       gst,
       hsn,
       discount
@@ -219,7 +233,7 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
         <header className="p-6 border-b border-white/5 flex justify-between items-center">
           <div>
             <h2 className="text-xl font-black uppercase text-highlight">{product ? 'Update Item' : 'Create Item'}</h2>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase">Minimal UI Workflow</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase">Multi-Variant Registry</p>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full"><X className="h-6 w-6" /></Button>
         </header>
@@ -260,30 +274,44 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
           <Separator className="bg-white/5" />
 
           <div className="space-y-4">
-            <div className="flex gap-4">
-              <Button 
-                variant={variantType === 'weight' ? 'default' : 'outline'} 
-                className="flex-1 font-black uppercase" 
-                onClick={() => setVariantType('weight')}
-              >By Weight</Button>
-              <Button 
-                variant={variantType === 'piece' ? 'default' : 'outline'} 
-                className="flex-1 font-black uppercase" 
-                onClick={() => setVariantType('piece')}
-              >By Piece</Button>
+            <Label className="text-[10px] uppercase font-black text-highlight">Manage Variants</Label>
+            <div className="flex gap-2">
+              <Select value={newVarType} onValueChange={(v: any) => setNewVarType(v)}>
+                <SelectTrigger className="w-24 bg-secondary/20 border-none text-[10px] h-10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="weight">By Weight</SelectItem>
+                  <SelectItem value="piece">By Piece</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input 
+                type="number" 
+                value={newVarVal || ''} 
+                onChange={(e) => setNewVarVal(parseFloat(e.target.value) || 0)} 
+                className="flex-1 bg-secondary/20 border-none h-10 font-mono"
+                placeholder={newVarType === 'weight' ? "Weight (g)" : "Price (₹)"}
+              />
+              <Button size="icon" onClick={handleAddVariant} className="bg-accent text-accent-foreground h-10 w-10 shrink-0">
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
 
-            {variantType === 'weight' ? (
-              <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Weight (Grams)</Label>
-                <Input type="number" value={weight || ''} onChange={(e) => setWeight(parseFloat(e.target.value) || 0)} className="bg-secondary/20 border-none font-mono text-lg" />
-              </div>
-            ) : (
-              <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Fixed Price (₹)</Label>
-                <Input type="number" value={price || ''} onChange={(e) => setPrice(parseFloat(e.target.value) || 0)} className="bg-secondary/20 border-none font-mono text-lg" />
-              </div>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {variants.map((v) => (
+                <div key={v.id} className="flex items-center gap-2 bg-white/5 border border-white/10 pl-3 pr-1 py-1 rounded-xl group">
+                  <span className="text-[10px] font-black">
+                    {v.type === 'weight' ? `${v.weight}g` : `₹${v.price}`}
+                  </span>
+                  <button onClick={() => removeVariant(v.id)} className="p-1 text-destructive/40 hover:text-destructive transition-colors">
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {variants.length === 0 && (
+                <div className="text-[10px] text-muted-foreground italic py-2">No variants added yet.</div>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

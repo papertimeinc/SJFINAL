@@ -30,14 +30,19 @@ export type Category = {
   customRate?: number;
 };
 
+export type ProductVariant = {
+  id: string;
+  type: 'weight' | 'piece';
+  weight?: number;
+  price?: number;
+};
+
 export type Product = {
   id: string;
   categoryId: string;
   purity?: string;
   subcategory: string;
-  variantType: 'weight' | 'piece';
-  weight?: number;
-  price?: number;
+  variants: ProductVariant[];
   gst: number;
   hsn: string;
   discount: {
