@@ -150,7 +150,7 @@ type AppContextType = {
   deleteCategory: (id: string) => void;
   
   products: Product[];
-  addProduct: (product: Omit<Product, 'id'>) => void;
+  addProduct: (product: Omit<Product, 'id'>) => string;
   updateProduct: (id: string, updates: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
 
@@ -247,7 +247,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addProduct = (prodData: Omit<Product, 'id'>) => {
-    setProducts([...products, { ...prodData, id: Math.random().toString(36).substr(2, 9) }]);
+    const id = Math.random().toString(36).substr(2, 9);
+    setProducts([...products, { ...prodData, id }]);
+    return id;
   };
 
   const updateProduct = (id: string, updates: Partial<Product>) => {

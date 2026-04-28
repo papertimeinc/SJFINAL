@@ -1,30 +1,37 @@
+
 "use client";
 
 import { useState } from 'react';
-import { useAppContext, Product } from '@/lib/store/app-context';
+import { useAppContext, Product, CartItem } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trash2, ChevronLeft, ChevronRight, Package, ShoppingCart, Plus, Search, Eraser, Printer, Save } from 'lucide-react';
+import { Trash2, ChevronLeft, ChevronRight, Package, ShoppingCart, Plus, Search, Eraser } from 'lucide-react';
 import { VariantSelectionPopup } from '@/components/billing/VariantSelectionPopup';
 import { AlterItemPopup } from '@/components/billing/AlterItemPopup';
+import { QuickAddProductPopup } from '@/components/billing/QuickAddProductPopup';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
-import { toast } from '@/hooks/use-toast';
 
 export default function CartUpdationPage() {
   const router = useRouter();
-  const { cart, removeFromCart, categories, products, clearCart, updateCartItem } = useAppContext();
+  const { cart, removeFromCart, categories, products, clearCart, addToCart } = useAppContext();
   
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(categories[0]?.id || '');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isVariantPopupOpen, setIsVariantPopupOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<any | null>(null);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<CartItem | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
   const handleProductClick = (product: Product) => {
     setSelectedProduct(product);
     setIsVariantPopupOpen(true);
+  };
+
+  const handleQuickAddComplete = (item: CartItem) => {
+    addToCart(item);
+    setEditingItem(item);
   };
 
   const filteredProducts = products.filter(p => 
@@ -101,7 +108,12 @@ export default function CartUpdationPage() {
         <Button variant="outline" size="sm" onClick={() => clearCart()} className="h-9 px-3 gap-1.5 text-[10px] font-black border-red-500/20 text-red-400">
           <Eraser className="h-3.5 w-3.5" /> CLEAR
         </Button>
-        <Button variant="outline" size="sm" onClick={() => router.push('/settings')} className="h-9 px-3 gap-1.5 text-[10px] font-black border-accent/20 text-accent">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => setIsQuickAddOpen(true)} 
+          className="h-9 px-3 gap-1.5 text-[10px] font-black border-accent/20 text-accent"
+        >
           <Plus className="h-3.5 w-3.5" /> QUICK ADD
         </Button>
         <div className="relative flex-1 min-w-[120px]">
@@ -187,9 +199,15 @@ export default function CartUpdationPage() {
           item={editingItem} 
           onClose={() => setEditingItem(null)} 
           onSave={() => setEditingItem(null)}
-          setEditingItem={setEditingItem}
+          setEditingItem={(item) => setEditingItem(item)}
         />
       )}
+
+      <QuickAddProductPopup 
+        isOpen={isQuickAddOpen}
+        onClose={() => setIsQuickAddOpen(false)}
+        onAddAndEdit={handleQuickAddComplete}
+      />
     </div>
   );
 }
