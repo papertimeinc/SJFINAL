@@ -1,13 +1,14 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppContext } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Trophy, ShieldCheck, User, Lock } from 'lucide-react';
+import { Trophy, ShieldCheck, User, Lock, AlertCircle } from 'lucide-react';
 import { signInAnonymously } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, setDoc, doc } from 'firebase/firestore';
@@ -21,16 +22,23 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+
+  // Wait for Firebase to hydrate
+  useEffect(() => {
+    if (auth && db) {
+      setIsReady(true);
+    }
+  }, [auth, db]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Ensure Firebase services are hydrated before proceeding
-    if (!auth || !db) {
+    if (!isReady || !auth || !db) {
       toast({ 
         variant: "destructive", 
-        title: "System Loading", 
-        description: "Please wait a moment for the secure connection to initialize." 
+        title: "Connection Pending", 
+        description: "Establishing secure shop tunnel. Please try again in 2 seconds." 
       });
       return;
     }
@@ -39,25 +47,25 @@ export default function LoginPage() {
 
     try {
       // 1. Check for Hardcoded Initial Admin
-      if (username === 'admin' && password === 'admin123') {
+      if (username.toLowerCase() === 'admin' && password === 'admin123') {
         const userCredential = await signInAnonymously(auth);
         const uid = userCredential.user.uid;
         
-        // Ensure admin doc exists
+        // Provision the admin record if missing
         await setDoc(doc(db, 'staff', uid), {
           id: uid,
-          name: 'Main Admin',
+          name: 'Principal Admin',
           role: 'admin',
           username: 'admin',
           createdAt: new Date()
         }, { merge: true });
 
+        toast({ title: "Admin Access Granted", description: "Terminal unlocked." });
         router.push('/');
-        toast({ title: "Welcome Admin", description: "Login successful." });
         return;
       }
 
-      // 2. Check Staff Collection
+      // 2. Check Live Staff Registry
       const staffQuery = query(
         collection(db, 'staff'), 
         where('username', '==', username), 
@@ -66,23 +74,21 @@ export default function LoginPage() {
       const querySnapshot = await getDocs(staffQuery);
 
       if (!querySnapshot.empty) {
-        // Staff found - Sign in anonymously as a "session"
         await signInAnonymously(auth);
+        toast({ title: "Staff Login Successful", description: `Welcome back, ${username}.` });
         router.push('/');
-        toast({ title: `Welcome ${username}`, description: "Login successful." });
       } else {
         toast({ 
           variant: "destructive", 
-          title: "Auth Failed", 
-          description: "Invalid username or password." 
+          title: "Invalid Credentials", 
+          description: "ID or Password does not match shop records." 
         });
       }
     } catch (error: any) {
-      // Errors are handled centrally; displaying a helpful toast for the user
       toast({ 
         variant: "destructive", 
-        title: "Error", 
-        description: "An unexpected error occurred during authentication." 
+        title: "Security Error", 
+        description: "Failed to connect to shop floor server." 
       });
     } finally {
       setLoading(false);
@@ -90,39 +96,39 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md glass-card border-none">
-        <CardHeader className="text-center space-y-2">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-background selection:bg-primary selection:text-white">
+      <Card className="w-full max-w-md glass-card border-none shadow-2xl">
+        <CardHeader className="text-center space-y-2 pb-2">
           <div className="flex items-center justify-center gap-1 text-[8px] font-black uppercase tracking-tighter text-highlight italic">
             <Trophy className="h-2 w-2" /> Indian Iconic Award Winner
           </div>
-          <CardTitle className="text-3xl font-bold tracking-tight text-primary">Subhash Jewellers</CardTitle>
-          <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Staff Portal Login</p>
+          <CardTitle className="text-4xl font-black tracking-tighter text-primary uppercase">Subhash Jewellers</CardTitle>
+          <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest border-y border-white/5 py-1">Staff Terminal Login</p>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
+        <CardContent className="pt-6">
+          <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Username / ID</Label>
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground ml-1">Username / ID</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="pl-10 h-12 bg-secondary/20 border-none"
+                  className="pl-10 h-14 bg-secondary/20 border-none text-lg font-bold"
                   placeholder="e.g. admin"
                   required
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Password</Label>
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground ml-1">Password</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 h-12 bg-secondary/20 border-none"
+                  className="pl-10 h-14 bg-secondary/20 border-none text-lg font-mono"
                   placeholder="••••••••"
                   required
                 />
@@ -130,16 +136,23 @@ export default function LoginPage() {
             </div>
             <Button 
               type="submit" 
-              className="w-full h-12 bg-highlight text-black hover:bg-highlight/90 font-black uppercase tracking-widest shadow-lg shadow-highlight/20"
-              disabled={loading}
+              className="w-full h-14 bg-highlight text-black hover:bg-highlight/90 font-black uppercase tracking-widest shadow-lg shadow-highlight/20 text-md"
+              disabled={loading || !isReady}
             >
-              {loading ? "Authenticating..." : "Enter Shop Floor"}
+              {!isReady ? "Initializing..." : loading ? "Unlocking..." : "Enter Shop Floor"}
             </Button>
           </form>
-          <div className="mt-6 p-3 bg-primary/5 rounded-lg border border-primary/10 flex items-start gap-3">
-            <ShieldCheck className="h-4 w-4 text-primary mt-0.5" />
+
+          {!isReady && (
+            <div className="mt-4 flex items-center justify-center gap-2 text-[10px] text-accent animate-pulse font-black uppercase">
+              <AlertCircle className="h-3 w-3" /> Encrypting Session...
+            </div>
+          )}
+
+          <div className="mt-8 p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-4">
+            <ShieldCheck className="h-5 w-5 text-primary mt-0.5 shrink-0" />
             <div className="text-[9px] text-muted-foreground uppercase font-bold leading-relaxed">
-              Restricted Access. Unauthorized entry attempts are logged for security audits. Rajasthan Police E-Surveillance Active.
+              Proprietary ERP Access. Unauthorized entry attempts are logged for security audits. Rajasthan Police E-Surveillance Active.
             </div>
           </div>
         </CardContent>
