@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import { 
   collection, 
   doc, 
@@ -10,11 +9,9 @@ import {
   deleteDoc, 
   serverTimestamp,
   query,
-  orderBy,
-  Firestore
+  orderBy
 } from 'firebase/firestore';
-import { signInAnonymously, signOut, User } from 'firebase/auth';
-import { useFirestore, useAuth, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 
 export type LeadStatus = 'Won' | 'Lost' | 'Pending';
 
@@ -157,9 +154,7 @@ type AppContextType = {
   draft: TransactionDraft | null;
   setTransactionDraft: (draft: TransactionDraft) => void;
   transactions: Transaction[];
-  currentUser: User | null;
   currentStaff: Staff | null;
-  logout: () => void;
   staffMembers: Staff[];
   addStaff: (staff: Omit<Staff, 'id' | 'createdAt'>) => void;
   deleteStaff: (id: string) => void;
@@ -169,8 +164,6 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const db = useFirestore();
-  const auth = useAuth();
-  const { user } = useUser(auth);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
@@ -206,18 +199,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   [db]);
   const { data: staffData } = useCollection(staffQuery);
 
-  const currentStaffRef = useMemoFirebase(() => 
-    db && user ? doc(db, 'staff', user.uid) : null, 
-  [db, user?.uid]);
-  const { data: currentStaffData } = useDoc(currentStaffRef);
-
   // Data Conversions
   const leads = useMemo(() => leadsData as Lead[] || [], [leadsData]);
   const products = useMemo(() => productsData as Product[] || [], [productsData]);
   const categories = useMemo(() => categoriesData as Category[] || [], [categoriesData]);
   const transactions = useMemo(() => transactionsData as Transaction[] || [], [transactionsData]);
   const staffMembers = useMemo(() => staffData as Staff[] || [], [staffData]);
-  const currentStaff = useMemo(() => currentStaffData as Staff || null, [currentStaffData]);
+
+  // Mock Admin Staff for local/open usage
+  const currentStaff = useMemo(() => ({
+    id: 'mock-admin',
+    name: 'Auto Admin',
+    role: 'admin' as StaffRole,
+    username: 'admin',
+    createdAt: null
+  }), []);
 
   const rates = useMemo(() => (ratesData as any) || {
     gold: { k24: 7500, k22: 6875, k20: 6250, k18: 5625, k14: 4375 },
@@ -309,8 +305,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addStaff = useCallback((staffData: any) => {
     if (!db) return;
-    // For this MVP, we create a staff doc. 
-    // Authentication is handled via username/password lookup in Login.
     const staffRef = collection(db, 'staff');
     const newDoc = doc(staffRef);
     setDoc(newDoc, {
@@ -325,10 +319,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteDoc(doc(db, 'staff', id));
   }, [db]);
 
-  const logout = useCallback(() => {
-    signOut(auth);
-  }, [auth]);
-
   const contextValue = useMemo(() => ({
     leads, addLead, updateLeadStatus,
     categories, addCategory, deleteCategory,
@@ -342,13 +332,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     rates, updateRates, draft, 
     setTransactionDraft: (d: any) => setDraft(d),
     transactions,
-    currentUser: user,
     currentStaff,
-    logout,
     staffMembers,
     addStaff,
     deleteStaff
-  }), [leads, categories, products, cart, transactions, rates, draft, user, currentStaff, staffMembers, addLead, updateLeadStatus, addCategory, deleteCategory, addProduct, updateProduct, deleteProduct, updateRates, completeSale, logout, addStaff, deleteStaff]);
+  }), [leads, categories, products, cart, transactions, rates, draft, currentStaff, staffMembers, addLead, updateLeadStatus, addCategory, deleteCategory, addProduct, updateProduct, deleteProduct, updateRates, completeSale, addStaff, deleteStaff]);
 
   return (
     <AppContext.Provider value={contextValue}>
