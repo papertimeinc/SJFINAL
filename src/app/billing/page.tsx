@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useAppContext, Product, CartItem } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -24,22 +24,26 @@ export default function CartUpdationPage() {
   const [editingItem, setEditingItem] = useState<CartItem | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const handleProductClick = (product: Product) => {
+  const handleProductClick = useCallback((product: Product) => {
     setSelectedProduct(product);
     setIsVariantPopupOpen(true);
-  };
+  }, []);
 
-  const handleQuickAddComplete = (item: CartItem) => {
+  const handleQuickAddComplete = useCallback((item: CartItem) => {
     addToCart(item);
     setEditingItem(item);
-  };
+  }, [addToCart]);
 
-  const filteredProducts = products.filter(p => 
-    p.categoryId === selectedCategoryId && 
-    p.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredProducts = useMemo(() => {
+    return products.filter(p => 
+      p.categoryId === selectedCategoryId && 
+      p.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [products, selectedCategoryId, searchTerm]);
 
-  const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
+  const totalAmount = useMemo(() => {
+    return cart.reduce((sum, item) => sum + item.total, 0);
+  }, [cart]);
 
   return (
     <div className="fixed inset-0 bg-background flex flex-col overflow-hidden">

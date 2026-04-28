@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Printer, ChevronLeft, CheckCircle2, Trophy } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { calculateJewelryItem } from '@/lib/jewelry-math';
 
 export default function InvoicePrintPage() {
   const { id } = useParams();
@@ -48,7 +49,7 @@ export default function InvoicePrintPage() {
         </div>
       </div>
 
-      {/* Invoice Content - Stacked Calculation Layout */}
+      {/* Invoice Content */}
       <Card className="max-w-2xl mx-auto border border-slate-300 shadow-none print:border-none">
         <CardContent className="p-6 space-y-6">
           {/* Header */}
@@ -64,7 +65,6 @@ export default function InvoicePrintPage() {
             </div>
           </div>
 
-          {/* Details Bar */}
           <div className="grid grid-cols-2 gap-4 text-[10px]">
             <div className="space-y-1">
               <p><strong>Party:</strong> {tx.customerName}</p>
@@ -81,15 +81,15 @@ export default function InvoicePrintPage() {
           {/* Items - Full Breakdown Stacked */}
           <div className="space-y-6">
             {tx.items.map((item, index) => {
-              const baseValue = item.baseRate * item.quantity;
-              const disc1Amt = baseValue * (item.discount1 / 100);
-              const subAfterD1 = baseValue - disc1Amt;
-              const disc2Amt = subAfterD1 * (item.discount2 / 100);
-              const subAfterD2 = subAfterD1 - disc2Amt;
-              const vaAmt = subAfterD2 * (item.valueAddition / 100);
-              const subAfterVA = subAfterD2 + vaAmt;
-              const netAfterRound = subAfterVA + item.roundOff;
-              const gst = item.cgst + item.sgst + item.igst + item.utgst;
+              const res = calculateJewelryItem({
+                baseRate: item.baseRate,
+                quantity: item.quantity,
+                discount1: item.discount1,
+                discount2: item.discount2,
+                valueAddition: item.valueAddition,
+                roundOff: item.roundOff,
+                gstType: item.gstType
+              });
 
               return (
                 <div key={index} className="space-y-1 border-b border-slate-100 pb-4">
@@ -98,26 +98,26 @@ export default function InvoicePrintPage() {
                     <span>HSN: {item.hsnCode}</span>
                   </div>
 
-                  <CalculationRow label="Base Rate" value={item.baseRate} unit={item.unit} qty={item.quantity} total={baseValue} />
+                  <CalculationRow label="Base Rate" value={item.baseRate} unit={item.unit} qty={item.quantity} total={res.baseValue} />
                   
                   {item.discount1 > 0 && (
                     <>
-                      <CalculationRow label={`Discount 1 (${item.discount1}%)`} value={disc1Amt} negative />
-                      <CalculationRow label="Subtotal after Disc 1" value={subAfterD1} highlight />
+                      <CalculationRow label={`Discount 1 (${item.discount1}%)`} value={res.disc1Amount} negative />
+                      <CalculationRow label="Subtotal after Disc 1" value={res.afterD1} highlight />
                     </>
                   )}
 
                   {item.discount2 > 0 && (
                     <>
-                      <CalculationRow label={`Discount 2 (${item.discount2}%)`} value={disc2Amt} negative />
-                      <CalculationRow label="Subtotal after Disc 2" value={subAfterD2} highlight />
+                      <CalculationRow label={`Discount 2 (${item.discount2}%)`} value={res.disc2Amount} negative />
+                      <CalculationRow label="Subtotal after Disc 2" value={res.afterD2} highlight />
                     </>
                   )}
 
                   {item.valueAddition > 0 && (
                     <>
-                      <CalculationRow label={`Value Addition / Making (${item.valueAddition}%)`} value={vaAmt} />
-                      <CalculationRow label="Subtotal after VA" value={subAfterVA} highlight />
+                      <CalculationRow label={`Value Addition / Making (${item.valueAddition}%)`} value={res.vaAmount} />
+                      <CalculationRow label="Subtotal after VA" value={res.subAfterVA} highlight />
                     </>
                   )}
 
@@ -125,16 +125,16 @@ export default function InvoicePrintPage() {
                     <CalculationRow label="Round Off" value={item.roundOff} negative={item.roundOff < 0} />
                   )}
 
-                  <CalculationRow label="Subtotal after Round Off" value={netAfterRound} highlight />
+                  <CalculationRow label="Subtotal after Round Off" value={res.netAfterRound} highlight />
 
                   {/* GST Detail */}
                   <div className="flex justify-between items-center text-[9px] pt-1 italic text-slate-600">
                     <span>GST (3%) Breakdown:</span>
                     <span>
-                      {item.cgst > 0 && `CGST: ₹${item.cgst.toFixed(2)} `}
-                      {item.sgst > 0 && `SGST: ₹${item.sgst.toFixed(2)} `}
-                      {item.igst > 0 && `IGST: ₹${item.igst.toFixed(2)} `}
-                      {item.utgst > 0 && `UTGST: ₹${item.utgst.toFixed(2)}`}
+                      {res.cgst > 0 && `CGST: ₹${res.cgst.toFixed(2)} `}
+                      {res.sgst > 0 && `SGST: ₹${res.sgst.toFixed(2)} `}
+                      {res.igst > 0 && `IGST: ₹${res.igst.toFixed(2)} `}
+                      {res.utgst > 0 && `UTGST: ₹${res.utgst.toFixed(2)}`}
                     </span>
                   </div>
 
@@ -147,7 +147,6 @@ export default function InvoicePrintPage() {
             })}
           </div>
 
-          {/* Grand Totals */}
           <div className="pt-4 border-t-2 border-double border-slate-200">
             <div className="w-full flex flex-col items-end space-y-1">
               <div className="flex justify-between w-48 text-[10px] text-slate-500">
@@ -169,7 +168,6 @@ export default function InvoicePrintPage() {
             </div>
           </div>
 
-          {/* Payments */}
           <div className="bg-slate-50 p-2 rounded text-[9px] space-y-1">
             <p className="font-black uppercase text-slate-400">Payment Breakdown</p>
             {tx.payment.payments.cash > 0 && <p>Cash: ₹{tx.payment.payments.cash.toLocaleString()}</p>}

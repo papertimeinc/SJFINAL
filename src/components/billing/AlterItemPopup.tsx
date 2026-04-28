@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { useAppContext, CartItem, GstType } from '@/lib/store/app-context';
 import { Edit3, RotateCcw, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { calculateJewelryItem } from '@/lib/jewelry-math';
 
 type Props = {
   item: CartItem | null;
@@ -24,58 +25,42 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
 
   if (!item) return null;
 
-  const calculations = useMemo(() => {
-    const base = item.baseRate * item.quantity;
-    const disc1Amt = base * (item.discount1 / 100);
-    const afterD1 = base - disc1Amt;
-    const disc2Amt = afterD1 * (item.discount2 / 100);
-    const afterD2 = afterD1 - disc2Amt;
-    const vaAmt = afterD2 * (item.valueAddition / 100);
-    const subAfterVA = afterD2 + vaAmt;
-    const net = subAfterVA + item.roundOff;
-    const gstTotal = net * 0.03;
-    
-    return {
-      base,
-      disc1Amt,
-      afterD1,
-      disc2Amt,
-      afterD2,
-      vaAmt,
-      subAfterVA,
-      net,
-      gstTotal,
-      final: net + gstTotal
-    };
+  const calcs = useMemo(() => {
+    return calculateJewelryItem({
+      baseRate: item.baseRate,
+      quantity: item.quantity,
+      discount1: item.discount1,
+      discount2: item.discount2,
+      valueAddition: item.valueAddition,
+      roundOff: item.roundOff,
+      gstType: item.gstType
+    });
   }, [item]);
 
   const updateFields = (updates: Partial<CartItem>) => {
-    const newItem = { ...item, ...updates };
+    const nextItem = { ...item, ...updates };
+    const nextCalcs = calculateJewelryItem({
+      baseRate: nextItem.baseRate,
+      quantity: nextItem.quantity,
+      discount1: nextItem.discount1,
+      discount2: nextItem.discount2,
+      valueAddition: nextItem.valueAddition,
+      roundOff: nextItem.roundOff,
+      gstType: nextItem.gstType
+    });
     
-    const base = newItem.baseRate * newItem.quantity;
-    const afterD1 = base * (1 - newItem.discount1 / 100);
-    const afterD2 = afterD1 * (1 - newItem.discount2 / 100);
-    const subAfterVA = afterD2 * (1 + newItem.valueAddition / 100);
-    const net = subAfterVA + newItem.roundOff;
-    const gst = net * 0.03;
-    
-    const gstComponents = calculateGstComponents(gst, newItem.gstType);
-    
-    const finalData = {
-      ...newItem,
-      ...gstComponents,
-      subtotal: subAfterVA,
-      total: net + gst
+    const finalData: CartItem = {
+      ...nextItem,
+      cgst: nextCalcs.cgst,
+      sgst: nextCalcs.sgst,
+      igst: nextCalcs.igst,
+      utgst: nextCalcs.utgst,
+      subtotal: nextCalcs.subAfterVA,
+      total: nextCalcs.finalTotal
     };
 
     setEditingItem(finalData);
     updateCartItem(item.id, finalData);
-  };
-
-  const calculateGstComponents = (totalGst: number, type: GstType) => {
-    if (type === 'Local') return { cgst: totalGst / 2, sgst: totalGst / 2, igst: 0, utgst: 0 };
-    if (type === 'Interstate') return { cgst: 0, sgst: 0, igst: totalGst, utgst: 0 };
-    return { cgst: totalGst / 2, sgst: 0, igst: 0, utgst: totalGst / 2 };
   };
 
   const handleTotalOverride = (val: number) => {
@@ -121,14 +106,14 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
           <Separator className="bg-white/5" />
 
           <div className="space-y-3 bg-white/5 p-4 rounded-2xl">
-            <CalculationStep label="1. Base Value" val={calculations.base} />
+            <CalculationStep label="1. Base Value" val={calcs.baseValue} />
             
             <div className="grid grid-cols-2 gap-3 pt-2">
               <div className="space-y-1">
                 <Label className="text-[9px] uppercase font-bold text-muted-foreground">Discount 1 (%)</Label>
                 <Input type="number" value={item.discount1 || ''} onChange={(e) => updateFields({ discount1: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-black/20 border-none" />
               </div>
-              <CalculationStep label="Amt" val={calculations.disc1Amt} sub label2="After D1" val2={calculations.afterD1} />
+              <CalculationStep label="Amt" val={calcs.disc1Amount} sub label2="After D1" val2={calcs.afterD1} />
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
@@ -136,7 +121,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
                 <Label className="text-[9px] uppercase font-bold text-muted-foreground">Discount 2 (%)</Label>
                 <Input type="number" value={item.discount2 || ''} onChange={(e) => updateFields({ discount2: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-black/20 border-none" />
               </div>
-              <CalculationStep label="Amt" val={calculations.disc2Amt} sub label2="After D2" val2={calculations.afterD2} />
+              <CalculationStep label="Amt" val={calcs.disc2Amount} sub label2="After D2" val2={calcs.afterD2} />
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
@@ -144,7 +129,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
                 <Label className="text-[9px] uppercase font-bold text-accent">Making (%)</Label>
                 <Input type="number" value={item.valueAddition || ''} onChange={(e) => updateFields({ valueAddition: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-accent/10 border-none text-accent" />
               </div>
-              <CalculationStep label="Amt" val={calculations.vaAmt} label2="Sub-VA" val2={calculations.subAfterVA} />
+              <CalculationStep label="Amt" val={calcs.vaAmount} label2="Sub-VA" val2={calcs.subAfterVA} />
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
@@ -152,7 +137,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
                 <Label className="text-[9px] uppercase font-bold text-highlight">Round Off (₹)</Label>
                 <Input type="number" value={item.roundOff || ''} onChange={(e) => updateFields({ roundOff: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-highlight/10 border-none text-highlight" />
               </div>
-              <CalculationStep label="Net" val={calculations.net} highlight />
+              <CalculationStep label="Net" val={calcs.netAfterRound} highlight />
             </div>
           </div>
 
@@ -175,7 +160,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
           <div className="bg-highlight/10 p-5 rounded-2xl border border-highlight/20 space-y-3">
             <div className="flex justify-between items-center text-[10px]">
               <span className="text-muted-foreground uppercase font-bold">Tax (3%)</span>
-              <span className="font-mono text-highlight">₹{Math.round(calculations.gstTotal).toLocaleString()}</span>
+              <span className="font-mono text-highlight">₹{Math.round(calcs.gstAmount).toLocaleString()}</span>
             </div>
             <Separator className="bg-highlight/10" />
             <div className="space-y-2">
@@ -183,7 +168,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
                 <Label className="text-[10px] uppercase font-black text-highlight flex items-center gap-1">
                   Final Pay Over <Info className="h-3 w-3" />
                 </Label>
-                <span className="text-[10px] text-muted-foreground font-mono">₹{Math.round(calculations.final).toLocaleString()}</span>
+                <span className="text-[10px] text-muted-foreground font-mono">₹{Math.round(calcs.finalTotal).toLocaleString()}</span>
               </div>
               <Input
                 type="number"

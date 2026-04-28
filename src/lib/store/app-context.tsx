@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 
 export type LeadStatus = 'Won' | 'Lost' | 'Pending';
 
@@ -50,9 +50,9 @@ export type ProductVariantType = 'piece' | 'weight' | 'custom';
 export type ProductVariant = {
   id: string;
   type: ProductVariantType;
-  price?: number; // for piece
-  metal?: 'gold' | 'silver'; // for weight
-  purity?: string; // e.g., 'k22', 'p999'
+  price?: number;
+  metal?: 'gold' | 'silver';
+  purity?: string;
   makingCharge?: number;
   makingChargeType?: 'fixed' | 'percent';
   gst: number;
@@ -85,12 +85,12 @@ export type CartItem = {
   quantity: number;
   unit: 'grams' | 'pieces';
   baseRate: number;
-  discount1: number; // percentage
-  discount2: number; // percentage
-  valueAddition: number; // percentage (VA/Making)
+  discount1: number;
+  discount2: number;
+  valueAddition: number;
   gstType: GstType;
   hsnCode: string;
-  subtotal: number; // After VA but before RoundOff
+  subtotal: number;
   cgst: number;
   sgst: number;
   igst: number;
@@ -149,28 +149,23 @@ type AppContextType = {
   leads: Lead[];
   addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => string;
   updateLeadStatus: (id: string, status: LeadStatus, updates?: Partial<Lead>) => void;
-  
   categories: Category[];
   addCategory: (name: string) => void;
   deleteCategory: (id: string) => void;
-  
   products: Product[];
   addProduct: (product: Omit<Product, 'id'>) => string;
   updateProduct: (id: string, updates: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
-
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
   updateCartItem: (id: string, updates: Partial<CartItem>) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   completeSale: (partyDetails: any) => string;
-
   rates: Rates;
   updateRates: (rates: Rates) => void;
   draft: TransactionDraft | null;
   setTransactionDraft: (draft: TransactionDraft) => void;
-
   transactions: Transaction[];
 };
 
@@ -226,7 +221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
-  const addLead = (leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
+  const addLead = useCallback((leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
     const now = new Date();
     const id = Math.random().toString(36).substr(2, 9);
     const newLead: Lead = {
@@ -236,54 +231,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       date: now.toLocaleDateString(),
       time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
-    setLeads([newLead, ...leads]);
+    setLeads(prev => [newLead, ...prev]);
     return id;
-  };
+  }, [leads.length]);
 
-  const updateLeadStatus = (id: string, status: LeadStatus, updates?: Partial<Lead>) => {
-    setLeads(leads.map(l => l.id === id ? { ...l, ...updates, status } : l));
-  };
+  const updateLeadStatus = useCallback((id: string, status: LeadStatus, updates?: Partial<Lead>) => {
+    setLeads(prev => prev.map(l => l.id === id ? { ...l, ...updates, status } : l));
+  }, []);
 
-  const addCategory = (name: string) => {
-    setCategories([...categories, { id: Math.random().toString(36).substr(2, 9), name }]);
-  };
+  const addCategory = useCallback((name: string) => {
+    setCategories(prev => [...prev, { id: Math.random().toString(36).substr(2, 9), name }]);
+  }, []);
 
-  const deleteCategory = (id: string) => {
-    setCategories(categories.filter(c => c.id !== id));
-  };
+  const deleteCategory = useCallback((id: string) => {
+    setCategories(prev => prev.filter(c => c.id !== id));
+  }, []);
 
-  const addProduct = (prodData: Omit<Product, 'id'>) => {
+  const addProduct = useCallback((prodData: Omit<Product, 'id'>) => {
     const id = Math.random().toString(36).substr(2, 9);
-    setProducts([...products, { ...prodData, id }]);
+    setProducts(prev => [...prev, { ...prodData, id }]);
     return id;
-  };
+  }, []);
 
-  const updateProduct = (id: string, updates: Partial<Product>) => {
-    setProducts(products.map(p => p.id === id ? { ...p, ...updates } : p));
-  };
+  const updateProduct = useCallback((id: string, updates: Partial<Product>) => {
+    setProducts(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+  }, []);
 
-  const deleteProduct = (id: string) => {
-    setProducts(products.filter(p => p.id !== id));
-  };
+  const deleteProduct = useCallback((id: string) => {
+    setProducts(prev => prev.filter(p => p.id !== id));
+  }, []);
 
-  const addToCart = (item: CartItem) => {
-    setCart([...cart, item]);
-  };
+  const addToCart = useCallback((item: CartItem) => {
+    setCart(prev => [...prev, item]);
+  }, []);
 
-  const updateCartItem = (id: string, updates: Partial<CartItem>) => {
-    setCart(cart.map(item => item.id === id ? { ...item, ...updates } : item));
-  };
+  const updateCartItem = useCallback((id: string, updates: Partial<CartItem>) => {
+    setCart(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
+  }, []);
 
-  const removeFromCart = (id: string) => {
-    setCart(cart.filter(item => item.id !== id));
-  };
+  const removeFromCart = useCallback((id: string) => {
+    setCart(prev => prev.filter(item => item.id !== id));
+  }, []);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCart([]);
     setDraft(null);
-  };
+  }, []);
 
-  const completeSale = (partyDetails: any) => {
+  const completeSale = useCallback((partyDetails: any) => {
     if (!draft) return '';
 
     const now = new Date();
@@ -301,38 +296,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'finalized',
     };
 
-    setTransactions([transaction, ...transactions]);
+    setTransactions(prev => [transaction, ...prev]);
 
-    const updatedProducts = products.map(prod => {
+    setProducts(prev => prev.map(prod => {
       const cartItemsForThisProd = cart.filter(ci => ci.productId === prod.id);
       if (cartItemsForThisProd.length > 0) {
         const totalQtySold = cartItemsForThisProd.reduce((acc, ci) => acc + (ci.unit === 'pieces' ? ci.quantity : 1), 0);
         return { ...prod, stock: Math.max(0, prod.stock - Math.ceil(totalQtySold)) };
       }
       return prod;
-    });
+    }));
     
-    setProducts(updatedProducts);
     clearCart();
     return transactionId;
-  };
+  }, [draft, cart, transactions.length, clearCart]);
 
-  const updateRates = (newRates: Rates) => setRates({
-    ...newRates,
-    lastUpdated: new Date().toLocaleString()
-  });
+  const updateRates = useCallback((newRates: Rates) => {
+    setRates({ ...newRates, lastUpdated: new Date().toLocaleString() });
+  }, []);
 
-  const setTransactionDraft = (newDraft: TransactionDraft) => setDraft(newDraft);
+  const setTransactionDraft = useCallback((newDraft: TransactionDraft) => {
+    setDraft(newDraft);
+  }, []);
+
+  const contextValue = useMemo(() => ({
+    leads, addLead, updateLeadStatus,
+    categories, addCategory, deleteCategory,
+    products, addProduct, updateProduct, deleteProduct,
+    cart, addToCart, updateCartItem, removeFromCart, clearCart, completeSale,
+    rates, updateRates, draft, setTransactionDraft,
+    transactions
+  }), [
+    leads, addLead, updateLeadStatus,
+    categories, addCategory, deleteCategory,
+    products, addProduct, updateProduct, deleteProduct,
+    cart, addToCart, updateCartItem, removeFromCart, clearCart, completeSale,
+    rates, updateRates, draft, setTransactionDraft,
+    transactions
+  ]);
 
   return (
-    <AppContext.Provider value={{
-      leads, addLead, updateLeadStatus,
-      categories, addCategory, deleteCategory,
-      products, addProduct, updateProduct, deleteProduct,
-      cart, addToCart, updateCartItem, removeFromCart, clearCart, completeSale,
-      rates, updateRates, draft, setTransactionDraft,
-      transactions
-    }}>
+    <AppContext.Provider value={contextValue}>
       {children}
     </AppContext.Provider>
   );
