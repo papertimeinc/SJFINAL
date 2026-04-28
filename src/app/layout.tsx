@@ -1,9 +1,12 @@
+
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import { AppProvider } from '@/lib/store/app-context';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { Toaster } from '@/components/ui/toaster';
 import { RateTicker } from '@/components/dashboard/RateTicker';
+import { initializeFirebase, FirebaseClientProvider } from '@/firebase';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 
 export const metadata: Metadata = {
   title: 'GemFlow ERP - Jewelry Shop POS',
@@ -23,6 +26,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { app, db, auth } = initializeFirebase();
+
   return (
     <html lang="en" className="dark">
       <head>
@@ -31,16 +36,20 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
-        <AppProvider>
-          <div className="flex flex-col min-h-screen pb-20">
-            <RateTicker />
-            <main className="flex-1 overflow-y-auto px-4 py-6">
-              {children}
-            </main>
-            <MobileNav />
-          </div>
-          <Toaster />
-        </AppProvider>
+        <FirebaseClientProvider firebaseApp={app} firestore={db} auth={auth}>
+          <AppProvider>
+            <AuthGuard>
+              <div className="flex flex-col min-h-screen pb-20">
+                <RateTicker />
+                <main className="flex-1 overflow-y-auto px-4 py-6">
+                  {children}
+                </main>
+                <MobileNav />
+              </div>
+            </AuthGuard>
+            <Toaster />
+          </AppProvider>
+        </FirebaseClientProvider>
       </body>
     </html>
   );

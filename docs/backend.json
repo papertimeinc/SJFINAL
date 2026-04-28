@@ -1,0 +1,66 @@
+
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "A potential customer inquiry or walk-in.",
+      "type": "object",
+      "properties": {
+        "leadNumber": { "type": "string" },
+        "customerName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "need": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Won", "Lost"] },
+        "amount": { "type": "number" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "createdAt": { "type": "object" },
+        "assignedStaff": { "type": "object" }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A finalized sale record.",
+      "type": "object",
+      "properties": {
+        "invoiceNo": { "type": "string" },
+        "customerName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "createdAt": { "type": "object" },
+        "items": { "type": "array" },
+        "payment": { "type": "object" }
+      }
+    },
+    "MarketRates": {
+      "title": "MarketRates",
+      "description": "Daily metal pricing for gold and silver.",
+      "type": "object",
+      "properties": {
+        "gold": { "type": "object" },
+        "silver": { "type": "object" },
+        "lastUpdated": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["anonymous"]
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of customer inquiries."
+    },
+    "/transactions/{txId}": {
+      "schema": "Transaction",
+      "description": "Collection of finalized sales."
+    },
+    "/daily_rates/current": {
+      "schema": "MarketRates",
+      "description": "The current metal prices for the shop."
+    }
+  }
+}

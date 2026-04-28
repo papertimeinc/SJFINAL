@@ -2,6 +2,19 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { 
+  collection, 
+  doc, 
+  setDoc, 
+  updateDoc, 
+  deleteDoc, 
+  serverTimestamp,
+  query,
+  orderBy,
+  Firestore
+} from 'firebase/firestore';
+import { signInAnonymously, signOut, User } from 'firebase/auth';
+import { useFirestore, useAuth, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
 
 export type LeadStatus = 'Won' | 'Lost' | 'Pending';
 
@@ -27,24 +40,9 @@ export type Lead = {
   status: LeadStatus;
   justification?: string;
   justificationImages?: string[];
-  justifyingStaff?: {
-    role: string;
-    name: string;
-  };
-  houseNo?: string;
-  addressLine1?: string;
-  addressLine2?: string;
-  city?: string;
-  state?: string;
-  country?: string;
-  aadhaar?: string;
-  pan?: string;
-  passport?: string;
-  otherId?: string;
 };
 
 export type GstType = 'Local' | 'Interstate' | 'Union';
-
 export type ProductVariantType = 'piece' | 'weight' | 'custom';
 
 export type ProductVariant = {
@@ -57,17 +55,13 @@ export type ProductVariant = {
   makingChargeType?: 'fixed' | 'percent';
   gst: number;
   hsn: string;
-  defaultDiscount1?: number;
-  defaultDiscount2?: number;
 };
 
 export type Product = {
   id: string;
   categoryId: string;
   name: string;
-  subcategory?: string;
   isActive: boolean;
-  notes?: string;
   stock: number;
   variants: ProductVariant[];
 };
@@ -100,29 +94,14 @@ export type CartItem = {
 };
 
 export type Rates = {
-  gold: {
-    k24: number;
-    k22: number;
-    k20: number;
-    k18: number;
-    k14: number;
-  };
-  silver: {
-    p999: number;
-    p925: number;
-    p900: number;
-  };
+  gold: { k24: number; k22: number; k20: number; k18: number; k14: number; };
+  silver: { p999: number; p925: number; p900: number; };
   lastUpdated: string;
   updatedBy: string;
 };
 
 export type TransactionDraft = {
-  payments: {
-    cash: number;
-    card: number;
-    bank: number;
-    upi: number;
-  };
+  payments: { cash: number; card: number; bank: number; upi: number; };
   transactionRoundOff: number;
   description: string;
   totalPaid: number;
@@ -143,6 +122,17 @@ export type Transaction = {
   payment: TransactionDraft;
   totalAmount: number;
   status: 'finalized' | 'cancelled';
+};
+
+export type StaffRole = 'admin' | 'cashier' | 'salesman';
+
+export type Staff = {
+  id: string;
+  name: string;
+  role: StaffRole;
+  username: string;
+  password?: string;
+  createdAt: any;
 };
 
 type AppContextType = {
@@ -167,126 +157,141 @@ type AppContextType = {
   draft: TransactionDraft | null;
   setTransactionDraft: (draft: TransactionDraft) => void;
   transactions: Transaction[];
+  currentUser: User | null;
+  currentStaff: Staff | null;
+  logout: () => void;
+  staffMembers: Staff[];
+  addStaff: (staff: Omit<Staff, 'id' | 'createdAt'>) => void;
+  deleteStaff: (id: string) => void;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const INITIAL_CATEGORIES: Category[] = [
-  { id: 'c1', name: 'Gold' },
-  { id: 'c2', name: 'Silver' },
-  { id: 'c3', name: 'Artificial' },
-];
-
-const INITIAL_PRODUCTS: Product[] = [
-  {
-    id: 'p1',
-    categoryId: 'c1',
-    name: 'Standard Ring',
-    isActive: true,
-    stock: 10,
-    variants: [
-      { id: 'v1', type: 'weight', metal: 'gold', purity: 'k22', makingCharge: 500, makingChargeType: 'fixed', gst: 3, hsn: '7113' },
-    ]
-  },
-  {
-    id: 'p2',
-    categoryId: 'c2',
-    name: 'Heavy Payal',
-    isActive: true,
-    stock: 5,
-    variants: [
-      { id: 'v3', type: 'weight', metal: 'silver', purity: 'p999', makingCharge: 10, makingChargeType: 'percent', gst: 3, hsn: '7114' }
-    ]
-  }
-];
-
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const db = useFirestore();
+  const auth = useAuth();
+  const { user } = useUser(auth);
+
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [rates, setRates] = useState<Rates>({
+  const [draft, setDraft] = useState<TransactionDraft | null>(null);
+
+  // Stabilized Queries
+  const leadsQuery = useMemoFirebase(() => 
+    db ? query(collection(db, 'leads'), orderBy('createdAt', 'desc')) : null, 
+  [db]);
+  const { data: leadsData } = useCollection(leadsQuery);
+  
+  const productsQuery = useMemoFirebase(() => 
+    db ? collection(db, 'products') : null, 
+  [db]);
+  const { data: productsData } = useCollection(productsQuery);
+
+  const categoriesQuery = useMemoFirebase(() => 
+    db ? collection(db, 'categories') : null, 
+  [db]);
+  const { data: categoriesData } = useCollection(categoriesQuery);
+
+  const txQuery = useMemoFirebase(() => 
+    db ? query(collection(db, 'transactions'), orderBy('createdAt', 'desc')) : null, 
+  [db]);
+  const { data: transactionsData } = useCollection(txQuery);
+
+  const ratesRef = useMemoFirebase(() => 
+    db ? doc(db, 'daily_rates', 'current') : null, 
+  [db]);
+  const { data: ratesData } = useDoc(ratesRef);
+
+  const staffQuery = useMemoFirebase(() => 
+    db ? collection(db, 'staff') : null, 
+  [db]);
+  const { data: staffData } = useCollection(staffQuery);
+
+  const currentStaffRef = useMemoFirebase(() => 
+    db && user ? doc(db, 'staff', user.uid) : null, 
+  [db, user?.uid]);
+  const { data: currentStaffData } = useDoc(currentStaffRef);
+
+  // Data Conversions
+  const leads = useMemo(() => leadsData as Lead[] || [], [leadsData]);
+  const products = useMemo(() => productsData as Product[] || [], [productsData]);
+  const categories = useMemo(() => categoriesData as Category[] || [], [categoriesData]);
+  const transactions = useMemo(() => transactionsData as Transaction[] || [], [transactionsData]);
+  const staffMembers = useMemo(() => staffData as Staff[] || [], [staffData]);
+  const currentStaff = useMemo(() => currentStaffData as Staff || null, [currentStaffData]);
+
+  const rates = useMemo(() => (ratesData as any) || {
     gold: { k24: 7500, k22: 6875, k20: 6250, k18: 5625, k14: 4375 },
     silver: { p999: 92, p925: 85, p900: 82 },
     lastUpdated: '',
     updatedBy: 'Admin'
-  });
-  const [draft, setDraft] = useState<TransactionDraft | null>(null);
+  }, [ratesData]);
 
-  useEffect(() => {
-    setRates(prev => ({
-      ...prev,
-      lastUpdated: new Date().toLocaleString()
-    }));
-  }, []);
-
-  const addLead = useCallback((leadData: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => {
+  const addLead = useCallback((leadData: any) => {
+    if (!db) return '';
     const now = new Date();
-    const id = Math.random().toString(36).substr(2, 9);
-    const newLead: Lead = {
+    const leadsRef = collection(db, 'leads');
+    const newDoc = doc(leadsRef);
+    setDoc(newDoc, {
       ...leadData,
-      id,
+      id: newDoc.id,
       leadNumber: `L-${(leads.length + 1).toString().padStart(4, '0')}`,
-      date: now.toLocaleDateString(),
+      date: now.toLocaleDateString('en-GB'),
       time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    setLeads(prev => [newLead, ...prev]);
-    return id;
-  }, [leads.length]);
+      createdAt: serverTimestamp()
+    });
+    return newDoc.id;
+  }, [db, leads.length]);
 
   const updateLeadStatus = useCallback((id: string, status: LeadStatus, updates?: Partial<Lead>) => {
-    setLeads(prev => prev.map(l => l.id === id ? { ...l, ...updates, status } : l));
-  }, []);
+    if (!db) return;
+    updateDoc(doc(db, 'leads', id), { ...updates, status });
+  }, [db]);
 
   const addCategory = useCallback((name: string) => {
-    setCategories(prev => [...prev, { id: Math.random().toString(36).substr(2, 9), name }]);
-  }, []);
+    if (!db) return;
+    const catRef = collection(db, 'categories');
+    const newDoc = doc(catRef);
+    setDoc(newDoc, { id: newDoc.id, name });
+  }, [db]);
 
   const deleteCategory = useCallback((id: string) => {
-    setCategories(prev => prev.filter(c => c.id !== id));
-  }, []);
+    if (!db) return;
+    deleteDoc(doc(db, 'categories', id));
+  }, [db]);
 
-  const addProduct = useCallback((prodData: Omit<Product, 'id'>) => {
-    const id = Math.random().toString(36).substr(2, 9);
-    setProducts(prev => [...prev, { ...prodData, id }]);
-    return id;
-  }, []);
+  const addProduct = useCallback((prodData: any) => {
+    if (!db) return '';
+    const prodRef = collection(db, 'products');
+    const newDoc = doc(prodRef);
+    setDoc(newDoc, { ...prodData, id: newDoc.id });
+    return newDoc.id;
+  }, [db]);
 
-  const updateProduct = useCallback((id: string, updates: Partial<Product>) => {
-    setProducts(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
-  }, []);
+  const updateProduct = useCallback((id: string, updates: any) => {
+    if (!db) return;
+    updateDoc(doc(db, 'products', id), updates);
+  }, [db]);
 
   const deleteProduct = useCallback((id: string) => {
-    setProducts(prev => prev.filter(p => p.id !== id));
-  }, []);
+    if (!db) return;
+    deleteDoc(doc(db, 'products', id));
+  }, [db]);
 
-  const addToCart = useCallback((item: CartItem) => {
-    setCart(prev => [...prev, item]);
-  }, []);
-
-  const updateCartItem = useCallback((id: string, updates: Partial<CartItem>) => {
-    setCart(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
-  }, []);
-
-  const removeFromCart = useCallback((id: string) => {
-    setCart(prev => prev.filter(item => item.id !== id));
-  }, []);
-
-  const clearCart = useCallback(() => {
-    setCart([]);
-    setDraft(null);
-  }, []);
+  const updateRates = useCallback((newRates: Rates) => {
+    if (!db) return;
+    const ratesDocRef = doc(db, 'daily_rates', 'current');
+    setDoc(ratesDocRef, { ...newRates, lastUpdated: new Date().toLocaleString() });
+  }, [db]);
 
   const completeSale = useCallback((partyDetails: any) => {
-    if (!draft) return '';
-
+    if (!db || !draft) return '';
     const now = new Date();
-    const transactionId = Math.random().toString(36).substr(2, 9);
-    const transaction: Transaction = {
-      id: transactionId,
+    const txRef = collection(db, 'transactions');
+    const newDoc = doc(txRef);
+    const transaction = {
+      id: newDoc.id,
       invoiceNo: `INV-${(transactions.length + 1).toString().padStart(5, '0')}`,
-      date: now.toLocaleDateString(),
+      date: now.toLocaleDateString('en-GB'),
       time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       customerName: partyDetails.name,
       mobile: partyDetails.mobile,
@@ -294,46 +299,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       payment: { ...draft },
       totalAmount: draft.finalPayable,
       status: 'finalized',
+      createdAt: serverTimestamp()
     };
+    setDoc(newDoc, transaction);
+    setCart([]);
+    setDraft(null);
+    return newDoc.id;
+  }, [db, draft, cart, transactions.length]);
 
-    setTransactions(prev => [transaction, ...prev]);
+  const addStaff = useCallback((staffData: any) => {
+    if (!db) return;
+    // For this MVP, we create a staff doc. 
+    // Authentication is handled via username/password lookup in Login.
+    const staffRef = collection(db, 'staff');
+    const newDoc = doc(staffRef);
+    setDoc(newDoc, {
+      ...staffData,
+      id: newDoc.id,
+      createdAt: serverTimestamp()
+    });
+  }, [db]);
 
-    setProducts(prev => prev.map(prod => {
-      const cartItemsForThisProd = cart.filter(ci => ci.productId === prod.id);
-      if (cartItemsForThisProd.length > 0) {
-        const totalQtySold = cartItemsForThisProd.reduce((acc, ci) => acc + (ci.unit === 'pieces' ? ci.quantity : 1), 0);
-        return { ...prod, stock: Math.max(0, prod.stock - Math.ceil(totalQtySold)) };
-      }
-      return prod;
-    }));
-    
-    clearCart();
-    return transactionId;
-  }, [draft, cart, transactions.length, clearCart]);
+  const deleteStaff = useCallback((id: string) => {
+    if (!db) return;
+    deleteDoc(doc(db, 'staff', id));
+  }, [db]);
 
-  const updateRates = useCallback((newRates: Rates) => {
-    setRates({ ...newRates, lastUpdated: new Date().toLocaleString() });
-  }, []);
-
-  const setTransactionDraft = useCallback((newDraft: TransactionDraft) => {
-    setDraft(newDraft);
-  }, []);
+  const logout = useCallback(() => {
+    signOut(auth);
+  }, [auth]);
 
   const contextValue = useMemo(() => ({
     leads, addLead, updateLeadStatus,
     categories, addCategory, deleteCategory,
     products, addProduct, updateProduct, deleteProduct,
-    cart, addToCart, updateCartItem, removeFromCart, clearCart, completeSale,
-    rates, updateRates, draft, setTransactionDraft,
-    transactions
-  }), [
-    leads, addLead, updateLeadStatus,
-    categories, addCategory, deleteCategory,
-    products, addProduct, updateProduct, deleteProduct,
-    cart, addToCart, updateCartItem, removeFromCart, clearCart, completeSale,
-    rates, updateRates, draft, setTransactionDraft,
-    transactions
-  ]);
+    cart, 
+    addToCart: (i: any) => setCart(p => [...p, i]),
+    updateCartItem: (id: string, u: any) => setCart(p => p.map(i => i.id === id ? { ...i, ...u } : i)),
+    removeFromCart: (id: string) => setCart(p => p.filter(i => i.id !== id)),
+    clearCart: () => { setCart([]); setDraft(null); },
+    completeSale,
+    rates, updateRates, draft, 
+    setTransactionDraft: (d: any) => setDraft(d),
+    transactions,
+    currentUser: user,
+    currentStaff,
+    logout,
+    staffMembers,
+    addStaff,
+    deleteStaff
+  }), [leads, categories, products, cart, transactions, rates, draft, user, currentStaff, staffMembers, addLead, updateLeadStatus, addCategory, deleteCategory, addProduct, updateProduct, deleteProduct, updateRates, completeSale, logout, addStaff, deleteStaff]);
 
   return (
     <AppContext.Provider value={contextValue}>
