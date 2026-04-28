@@ -39,21 +39,32 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       return;
     }
 
-    const variants: ProductVariant[] = rawValues.map((val, idx) => ({
-      id: Math.random().toString(36).substr(2, 5),
-      type: type,
-      price: type === 'piece' ? val : undefined,
-      metal: type === 'weight' ? (categoryId === 'c2' ? 'silver' : 'gold') : undefined,
-      purity: type === 'weight' ? (categoryId === 'c2' ? 'p999' : 'k22') : undefined,
-      gst: parseFloat(gst),
-      hsn: hsn
-    }));
+    const variants: ProductVariant[] = rawValues.map((val) => {
+      const variant: any = {
+        id: Math.random().toString(36).substr(2, 5),
+        type: type,
+        gst: parseFloat(gst),
+        hsn: hsn
+      };
+
+      if (type === 'piece') {
+        variant.price = val;
+      } else {
+        variant.metal = categoryId === 'c2' ? 'silver' : 'gold';
+        variant.purity = categoryId === 'c2' ? 'p999' : 'k22';
+      }
+      
+      return variant as ProductVariant;
+    });
 
     const productId = addProduct({
       name,
       categoryId,
       stock: 999,
-      variants
+      variants,
+      isActive: true,
+      subcategory: '',
+      notes: ''
     });
 
     const categoryName = categories.find(c => c.id === categoryId)?.name || 'Misc';

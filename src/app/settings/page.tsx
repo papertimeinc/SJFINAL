@@ -174,17 +174,25 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
     const rawValues = bulkInput.split(',').map(v => v.trim()).filter(v => v !== '');
     if (rawValues.length === 0) return;
 
-    const newVariants: ProductVariant[] = rawValues.map(val => ({
-      id: Math.random().toString(36).substr(2, 5),
-      type: bulkType,
-      price: bulkType === 'piece' ? parseFloat(val) : undefined,
-      metal: bulkType === 'weight' ? (formData.categoryId === 'c2' ? 'silver' : 'gold') : undefined,
-      purity: bulkType === 'weight' ? (formData.categoryId === 'c2' ? 'p999' : 'k22') : undefined,
-      gst: parseFloat(globalGst),
-      hsn: globalHsn,
-      defaultDiscount1: parseFloat(globalD1),
-      defaultDiscount2: parseFloat(globalD2)
-    }));
+    const newVariants: ProductVariant[] = rawValues.map(val => {
+      const variant: any = {
+        id: Math.random().toString(36).substr(2, 5),
+        type: bulkType,
+        gst: parseFloat(globalGst),
+        hsn: globalHsn,
+        defaultDiscount1: parseFloat(globalD1),
+        defaultDiscount2: parseFloat(globalD2)
+      };
+
+      if (bulkType === 'piece') {
+        variant.price = parseFloat(val);
+      } else {
+        variant.metal = formData.categoryId === 'c2' ? 'silver' : 'gold';
+        variant.purity = formData.categoryId === 'c2' ? 'p999' : 'k22';
+      }
+
+      return variant as ProductVariant;
+    });
 
     setFormData({
       ...formData,
