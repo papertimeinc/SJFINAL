@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useMemo } from 'react';
-import { useAppContext, Product, Category, ProductVariant, ProductVariantType } from '@/lib/store/app-context';
+import { useAppContext, Product, Category, RateSource, PURITY_MAP } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,34 +12,41 @@ import { Plus, Trash2, Edit3, Package, Layers, Save, X, Zap, ListPlus, ShieldChe
 import { toast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
 
 export default function AdminInventoryPage() {
   const { categories, addCategory, deleteCategory, products, addProduct, updateProduct, deleteProduct } = useAppContext();
+  
   const [newCatName, setNewCatName] = useState('');
+  const [rateSource, setRateSource] = useState<RateSource>('custom');
+  const [customRate, setCustomRate] = useState<number>(0);
 
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const handleAddCategory = () => {
     if (!newCatName) return;
-    addCategory(newCatName);
+    addCategory({
+      name: newCatName,
+      type: 'custom',
+      rateSource,
+      customRate: rateSource === 'custom' ? customRate : undefined
+    });
     setNewCatName('');
-    toast({ title: "Category Added", description: `Added ${newCatName} to inventory.` });
+    setCustomRate(0);
+    toast({ title: "Category Created", description: `Added ${newCatName} to registry.` });
   };
 
   return (
     <div className="space-y-6 pb-20">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold text-highlight tracking-tight">Inventory Registry</h1>
+        <h1 className="text-3xl font-bold text-highlight tracking-tight">Inventory registry</h1>
         <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Master Product Control Panel</p>
       </header>
 
       <Tabs defaultValue="products" className="w-full">
         <TabsList className="grid w-full grid-cols-2 glass-card h-12 p-1">
-          <TabsTrigger value="products" className="data-[state=active]:bg-primary data-[state=active]:text-white">Products & Items</TabsTrigger>
-          <TabsTrigger value="categories" className="data-[state=active]:bg-primary data-[state=active]:text-white">Categories</TabsTrigger>
+          <TabsTrigger value="products">Items Registry</TabsTrigger>
+          <TabsTrigger value="categories">Categories</TabsTrigger>
         </TabsList>
 
         <TabsContent value="categories" className="space-y-4 pt-4">
@@ -48,24 +55,49 @@ export default function AdminInventoryPage() {
               <CardTitle className="text-[10px] uppercase font-black text-muted-foreground">Manage Grouping</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex gap-2">
-                <Input 
-                  placeholder="New Category Name" 
-                  value={newCatName} 
-                  onChange={(e) => setNewCatName(e.target.value)}
-                  className="bg-secondary/20 border-none h-11"
-                />
-                <Button onClick={handleAddCategory} className="bg-accent text-accent-foreground h-11">
-                  <Plus className="h-4 w-4" />
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Name</Label>
+                    <Input value={newCatName} onChange={(e) => setNewCatName(e.target.value)} className="bg-secondary/20 border-none" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rate Source</Label>
+                    <Select value={rateSource} onValueChange={(v: any) => setRateSource(v)}>
+                      <SelectTrigger className="bg-secondary/20 border-none">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="gold">Gold</SelectItem>
+                        <SelectItem value="silver">Silver</SelectItem>
+                        <SelectItem value="custom">Custom (Fixed)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                {rateSource === 'custom' && (
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Custom Rate (₹)</Label>
+                    <Input type="number" value={customRate || ''} onChange={(e) => setCustomRate(parseFloat(e.target.value) || 0)} className="bg-secondary/20 border-none" />
+                  </div>
+                )}
+                <Button onClick={handleAddCategory} className="w-full bg-accent text-accent-foreground font-black uppercase tracking-widest">
+                  <Plus className="h-4 w-4 mr-2" /> ADD CATEGORY
                 </Button>
               </div>
+
               <div className="space-y-2">
                 {categories.map(cat => (
                   <div key={cat.id} className="flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5">
-                    <span className="font-bold text-sm">{cat.name}</span>
-                    <Button variant="ghost" size="icon" onClick={() => deleteCategory(cat.id)} className="text-destructive h-8 w-8 hover:bg-destructive/10">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div>
+                      <span className="font-bold text-sm block">{cat.name}</span>
+                      <span className="text-[8px] uppercase font-black text-muted-foreground">Source: {cat.rateSource} {cat.type === 'system' && '(System)'}</span>
+                    </div>
+                    {cat.type === 'custom' && (
+                      <Button variant="ghost" size="icon" onClick={() => deleteCategory(cat.id)} className="text-destructive h-8 w-8 hover:bg-destructive/10">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -75,46 +107,40 @@ export default function AdminInventoryPage() {
 
         <TabsContent value="products" className="space-y-4 pt-4">
           <div className="flex justify-between items-center px-1">
-            <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Product Ledger</h2>
-            <Button size="sm" onClick={() => setIsAddingProduct(true)} className="bg-highlight text-black hover:bg-highlight/90 font-black h-9 px-4">
+            <h2 className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Active Catalog</h2>
+            <Button size="sm" onClick={() => setIsAddingProduct(true)} className="bg-highlight text-black hover:bg-highlight/90 font-black h-9">
               <Plus className="h-4 w-4 mr-1.5" /> ADD NEW ITEM
             </Button>
           </div>
 
           <div className="grid grid-cols-1 gap-3">
-            {products.map(prod => (
-              <Card key={prod.id} className="glass-card border-none overflow-hidden hover:bg-white/[0.03] transition-colors">
-                <div className="bg-primary/10 px-4 py-2 flex justify-between items-center border-b border-white/5">
-                  <span className="text-[9px] font-black uppercase text-accent tracking-widest">
-                    {categories.find(c => c.id === prod.categoryId)?.name || 'Misc'}
-                  </span>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => setEditingProduct(prod)} className="h-7 w-7 text-muted-foreground hover:text-white">
-                      <Edit3 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteProduct(prod.id)} className="h-7 w-7 text-destructive/50 hover:text-destructive hover:bg-destructive/10">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-                <CardContent className="p-4 flex justify-between items-end">
-                  <div className="space-y-2">
-                    <h3 className="font-black text-lg leading-tight uppercase">{prod.name}</h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {prod.variants.map((v, i) => (
-                        <span key={i} className="text-[8px] bg-white/5 px-2 py-0.5 rounded-full border border-white/10 text-muted-foreground font-bold uppercase">
-                          {v.type === 'weight' ? `${v.purity}` : 'Fixed'}
-                        </span>
-                      ))}
+            {products.map(prod => {
+              const cat = categories.find(c => c.id === prod.categoryId);
+              return (
+                <Card key={prod.id} className="glass-card border-none overflow-hidden">
+                  <div className="bg-primary/10 px-4 py-2 flex justify-between items-center border-b border-white/5">
+                    <span className="text-[9px] font-black uppercase text-accent tracking-widest">
+                      {cat?.name} {prod.purity ? `• ${prod.purity}` : ''}
+                    </span>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => setEditingProduct(prod)} className="h-7 w-7 text-muted-foreground hover:text-white">
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteProduct(prod.id)} className="h-7 w-7 text-destructive/50 hover:text-destructive hover:bg-destructive/10">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none">Status</div>
-                    <div className="text-xs font-black text-highlight">{prod.isActive ? 'ACTIVE' : 'INACTIVE'}</div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  <CardContent className="p-4">
+                    <h3 className="font-black text-lg uppercase leading-tight">{prod.subcategory}</h3>
+                    <div className="flex gap-4 mt-2 text-[10px] font-bold text-muted-foreground uppercase">
+                      <span>Type: {prod.variantType}</span>
+                      <span>{prod.variantType === 'weight' ? `${prod.weight}g` : `₹${prod.price}`}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </TabsContent>
       </Tabs>
@@ -145,286 +171,151 @@ function ProductFormModal({ product, categories, onClose, onSave }: {
   onClose: () => void, 
   onSave: (data: Omit<Product, 'id'>) => void 
 }) {
-  const [formData, setFormData] = useState<Omit<Product, 'id'>>(product ? {
-    name: product.name,
-    categoryId: product.categoryId,
-    subcategory: product.subcategory || '',
-    isActive: product.isActive,
-    stock: product.stock,
-    variants: product.variants
-  } : {
-    name: '',
-    categoryId: categories[0]?.id || '',
-    subcategory: '',
-    isActive: true,
-    stock: 9999,
-    variants: []
-  });
+  const [catId, setCatId] = useState(product?.categoryId || categories[0]?.id || '');
+  const [purity, setPurity] = useState(product?.purity || '');
+  const [subcategory, setSubcategory] = useState(product?.subcategory || '');
+  const [variantType, setVariantType] = useState<'weight' | 'piece'>(product?.variantType || 'weight');
+  const [weight, setWeight] = useState(product?.weight || 0);
+  const [price, setPrice] = useState(product?.price || 0);
+  const [gst, setGst] = useState(product?.gst || 3);
+  const [hsn, setHsn] = useState(product?.hsn || '7113');
+  const [discount, setDiscount] = useState(product?.discount || { type: 'percent', value: 0 });
 
-  const [bulkInput, setBulkInput] = useState('');
-  const [bulkType, setBulkType] = useState<ProductVariantType>('weight');
-  const [globalGst, setGlobalGst] = useState('3');
-  const [globalHsn, setGlobalHsn] = useState('7113');
-  const [globalD1, setGlobalD1] = useState('0');
-  const [globalD2, setGlobalD2] = useState('0');
+  const selectedCat = categories.find(c => c.id === catId);
+  const showPurity = selectedCat?.rateSource === 'gold' || selectedCat?.rateSource === 'silver';
+  const purityOptions = selectedCat?.rateSource === 'gold' ? ['24K', '22K', '18K'] : ['999', '925', '800'];
 
-  const getVariantsFromInput = (input: string) => {
-    const rawValues = input.split(',').map(v => v.trim()).filter(v => v !== '');
-    return rawValues.map(val => {
-      const variant: any = {
-        id: Math.random().toString(36).substr(2, 5),
-        type: bulkType,
-        gst: parseFloat(globalGst),
-        hsn: globalHsn,
-        defaultDiscount1: parseFloat(globalD1),
-        defaultDiscount2: parseFloat(globalD2)
-      };
-
-      if (bulkType === 'piece') {
-        variant.price = parseFloat(val);
-      } else {
-        variant.metal = formData.categoryId === 'c2' ? 'silver' : 'gold';
-        variant.purity = formData.categoryId === 'c2' ? 'p999' : 'k22';
-      }
-
-      return variant as ProductVariant;
-    });
-  };
-
-  const handleBulkAdd = () => {
-    const newVariants = getVariantsFromInput(bulkInput);
-    if (newVariants.length === 0) return;
-
-    setFormData({
-      ...formData,
-      variants: [...formData.variants, ...newVariants]
-    });
-    setBulkInput('');
-    toast({ title: "Variants Generated", description: `Added ${newVariants.length} new billable options.` });
-  };
-
-  const removeVariant = (id: string) => {
-    setFormData({ ...formData, variants: formData.variants.filter(v => v.id !== id) });
-  };
-
-  const handleFinalSave = () => {
-    if (!formData.name) {
-      toast({ variant: "destructive", title: "Missing Name", description: "Product Title is required." });
+  const handleSubmit = () => {
+    if (variantType === 'weight' && weight <= 0) {
+      toast({ variant: "destructive", title: "Invalid Weight", description: "Weight must be greater than 0." });
       return;
     }
-
-    let finalVariants = [...formData.variants];
-    
-    // Auto-parse variants if input has content but hasn't been added
-    if (finalVariants.length === 0 && bulkInput.trim()) {
-      const added = getVariantsFromInput(bulkInput);
-      finalVariants = [...added];
+    if (variantType === 'piece' && price <= 0) {
+      toast({ variant: "destructive", title: "Invalid Price", description: "Price must be greater than 0." });
+      return;
     }
-
-    if (finalVariants.length === 0) {
-      toast({ variant: "destructive", title: "No Variants", description: "Define at least one weight or price option." });
+    if (showPurity && !purity) {
+      toast({ variant: "destructive", title: "Missing Purity", description: "Purity selection is mandatory." });
       return;
     }
 
     onSave({
-      ...formData,
-      variants: finalVariants,
-      subcategory: formData.subcategory || ''
+      categoryId: catId,
+      purity: showPurity ? purity : undefined,
+      subcategory,
+      variantType,
+      weight: variantType === 'weight' ? weight : undefined,
+      price: variantType === 'piece' ? price : undefined,
+      gst,
+      hsn,
+      discount
     });
+    toast({ title: "Product Saved", description: "Cloud registry updated successfully." });
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-hidden">
-      <Card className="w-full max-w-xl glass-card border-none rounded-t-[2.5rem] sm:rounded-3xl flex flex-col h-[95dvh] sm:h-auto sm:max-h-[90dvh] shadow-2xl relative border-t border-white/10">
-        <header className="p-6 border-b border-white/5 flex justify-between items-center shrink-0">
+    <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-6">
+      <Card className="w-full max-w-xl glass-card border-none rounded-t-[2rem] sm:rounded-3xl flex flex-col h-[90vh] sm:h-auto overflow-hidden">
+        <header className="p-6 border-b border-white/5 flex justify-between items-center">
           <div>
-            <h2 className="text-xl font-black uppercase tracking-tight text-highlight">
-              {product ? 'Modify Record' : 'Create Product'}
-            </h2>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Subhash Jewellers ERP</p>
+            <h2 className="text-xl font-black uppercase text-highlight">{product ? 'Update Item' : 'Create Item'}</h2>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase">Minimal UI Workflow</p>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-white/10 h-10 w-10">
-            <X className="h-6 w-6" />
-          </Button>
+          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full"><X className="h-6 w-6" /></Button>
         </header>
 
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-6 space-y-8 pb-10">
-            
-            <section className="space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Tag className="h-4 w-4 text-accent" />
-                <h3 className="text-[10px] uppercase font-black tracking-widest text-accent">1. Basic Information</h3>
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Category</Label>
+              <Select value={catId} onValueChange={setCatId}>
+                <SelectTrigger className="bg-secondary/20 border-none">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            {showPurity && (
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Purity</Label>
+                <Select value={purity} onValueChange={setPurity}>
+                  <SelectTrigger className="bg-secondary/20 border-none">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {purityOptions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
-              
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Product Title *</Label>
-                  <Input 
-                    value={formData.name || ''} 
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    placeholder="e.g. Traditional Bridal Set"
-                    className="bg-secondary/40 h-14 border-none text-xl font-black placeholder:opacity-20 uppercase"
-                  />
-                </div>
+            )}
+          </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Category</Label>
-                    <Select value={formData.categoryId} onValueChange={(v) => setFormData({...formData, categoryId: v})}>
-                      <SelectTrigger className="bg-secondary/40 h-12 border-none text-sm">
-                        <SelectValue placeholder="Category" />
-                      </SelectTrigger>
-                      <SelectContent className="z-[110]">
-                        {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Subcategory</Label>
-                    <Input 
-                      value={formData.subcategory || ''} 
-                      onChange={(e) => setFormData({...formData, subcategory: e.target.value})}
-                      placeholder="e.g. Necklace"
-                      className="bg-secondary/40 h-12 border-none"
-                    />
-                  </div>
-                </div>
+          <div className="space-y-1">
+            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Subcategory (Ring, Chain, etc.)</Label>
+            <Input value={subcategory} onChange={(e) => setSubcategory(e.target.value)} className="bg-secondary/20 border-none font-bold" />
+          </div>
 
-                <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/5">
-                  <div className="space-y-0.5">
-                    <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Inventory Status</Label>
-                    <p className="text-[10px] text-muted-foreground">Enable to make available in billing</p>
-                  </div>
-                  <Switch 
-                    checked={formData.isActive}
-                    onCheckedChange={(v) => setFormData({...formData, isActive: v})}
-                  />
-                </div>
+          <Separator className="bg-white/5" />
+
+          <div className="space-y-4">
+            <div className="flex gap-4">
+              <Button 
+                variant={variantType === 'weight' ? 'default' : 'outline'} 
+                className="flex-1 font-black uppercase" 
+                onClick={() => setVariantType('weight')}
+              >By Weight</Button>
+              <Button 
+                variant={variantType === 'piece' ? 'default' : 'outline'} 
+                className="flex-1 font-black uppercase" 
+                onClick={() => setVariantType('piece')}
+              >By Piece</Button>
+            </div>
+
+            {variantType === 'weight' ? (
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Weight (Grams)</Label>
+                <Input type="number" value={weight || ''} onChange={(e) => setWeight(parseFloat(e.target.value) || 0)} className="bg-secondary/20 border-none font-mono text-lg" />
               </div>
-            </section>
-
-            <Separator className="bg-white/5" />
-
-            <section className="space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Zap className="h-4 w-4 text-highlight" />
-                <h3 className="text-[10px] uppercase font-black tracking-widest text-highlight">2. Variant Definition</h3>
+            ) : (
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Fixed Price (₹)</Label>
+                <Input type="number" value={price || ''} onChange={(e) => setPrice(parseFloat(e.target.value) || 0)} className="bg-secondary/20 border-none font-mono text-lg" />
               </div>
+            )}
+          </div>
 
-              <div className="p-4 bg-highlight/5 rounded-2xl border border-highlight/20 space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-[9px] uppercase font-bold text-muted-foreground">Selection Type</Label>
-                    <Select value={bulkType} onValueChange={(v: any) => setBulkType(v)}>
-                      <SelectTrigger className="bg-black/20 border-none h-10 text-[10px] font-black uppercase">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="z-[110]">
-                        <SelectItem value="weight">By Weight (g)</SelectItem>
-                        <SelectItem value="piece">By Piece (₹)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-[9px] uppercase font-bold text-muted-foreground">Add Options (Comma List)</Label>
-                    <div className="flex gap-2">
-                      <Input 
-                        placeholder={bulkType === 'weight' ? "e.g. 1, 2, 5" : "e.g. 1100, 2000"} 
-                        value={bulkInput}
-                        onChange={(e) => setBulkInput(e.target.value)}
-                        className="flex-1 bg-black/20 border-none h-10 font-mono text-xs"
-                      />
-                      <Button onClick={handleBulkAdd} size="sm" className="bg-highlight text-black hover:bg-highlight/80 font-black h-10">
-                        <ListPlus className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">GST (%)</Label>
+              <Input type="number" value={gst} onChange={(e) => setGst(parseFloat(e.target.value) || 0)} className="bg-secondary/20 border-none font-mono" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">HSN Code</Label>
+              <Input value={hsn} onChange={(e) => setHsn(e.target.value)} className="bg-secondary/20 border-none font-mono" />
+            </div>
+          </div>
 
-              <div className="space-y-3">
-                {formData.variants.map((variant, idx) => (
-                  <div key={variant.id} className="p-3 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center group">
-                    <div className="flex items-center gap-4">
-                      <div className="h-8 w-8 rounded bg-zinc-800 flex items-center justify-center">
-                        {variant.type === 'weight' ? <Zap className="h-4 w-4 text-accent" /> : <Package className="h-4 w-4 text-blue-400" />}
-                      </div>
-                      <div>
-                        <div className="text-[10px] font-black uppercase text-muted-foreground">Variant #{idx + 1}</div>
-                        <div className="text-xs font-bold">
-                          {variant.type === 'weight' ? `${variant.purity} Gold / Silver` : `Fixed ₹${variant.price}`}
-                        </div>
-                      </div>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => removeVariant(variant.id)} className="h-8 w-8 text-destructive/40 hover:text-destructive hover:bg-destructive/10">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <Separator className="bg-white/5" />
-
-            <section className="grid grid-cols-2 gap-8">
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <ShieldCheck className="h-4 w-4 text-blue-400" />
-                  <h3 className="text-[10px] uppercase font-black tracking-widest text-blue-400">3. Tax Config</h3>
-                </div>
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-[9px] uppercase font-bold text-muted-foreground">GST Percentage</Label>
-                    <Select value={globalGst} onValueChange={setGlobalGst}>
-                      <SelectTrigger className="h-10 text-xs bg-secondary/20 border-none">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="z-[110]">
-                        <SelectItem value="3">3% (Jewelry)</SelectItem>
-                        <SelectItem value="1.5">1.5%</SelectItem>
-                        <SelectItem value="5">5%</SelectItem>
-                        <SelectItem value="12">12%</SelectItem>
-                        <SelectItem value="18">18%</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[9px] uppercase font-bold text-muted-foreground">HSN Code</Label>
-                    <Input value={globalHsn} onChange={(e) => setGlobalHsn(e.target.value)} className="h-10 text-xs bg-secondary/20 border-none font-mono" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Tag className="h-4 w-4 text-green-400" />
-                  <h3 className="text-[10px] uppercase font-black tracking-widest text-green-400">4. Default Discounts</h3>
-                </div>
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-[9px] uppercase font-bold text-muted-foreground">Level 1 (%)</Label>
-                    <Input type="number" value={globalD1} onChange={(e) => setGlobalD1(e.target.value)} className="h-10 text-xs bg-secondary/20 border-none font-mono" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[9px] uppercase font-bold text-muted-foreground">Level 2 (%)</Label>
-                    <Input type="number" value={globalD2} onChange={(e) => setGlobalD2(e.target.value)} className="h-10 text-xs bg-secondary/20 border-none font-mono" />
-                  </div>
-                </div>
-              </div>
-            </section>
+          <div className="p-4 bg-white/5 rounded-2xl space-y-3">
+            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Default Discount</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <Select value={discount.type} onValueChange={(v: any) => setDiscount({...discount, type: v})}>
+                <SelectTrigger className="bg-black/20 border-none"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="flat">Flat (₹)</SelectItem>
+                  <SelectItem value="percent">Percent (%)</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input type="number" value={discount.value || ''} onChange={(e) => setDiscount({...discount, value: parseFloat(e.target.value) || 0})} className="bg-black/20 border-none" />
+            </div>
           </div>
         </div>
 
-        <footer className="p-6 border-t border-white/5 flex gap-4 shrink-0 safe-bottom bg-card/80 backdrop-blur-xl">
-          <Button variant="outline" className="flex-1 font-bold h-12 uppercase tracking-widest text-[10px]" onClick={onClose}>
-            Discard
-          </Button>
-          <Button 
-            className="flex-[2] bg-highlight text-black hover:bg-highlight/90 font-black h-12 uppercase tracking-widest text-xs shadow-lg shadow-highlight/20" 
-            onClick={handleFinalSave}
-          >
-            <Save className="h-4 w-4 mr-2" /> COMMIT INVENTORY
+        <footer className="p-6 border-t border-white/5 flex gap-3 bg-card safe-bottom">
+          <Button variant="outline" className="flex-1 font-bold" onClick={onClose}>CANCEL</Button>
+          <Button className="flex-[2] bg-highlight text-black hover:bg-highlight/90 font-black uppercase tracking-widest" onClick={handleSubmit}>
+            <Save className="h-4 w-4 mr-2" /> COMMIT ITEM
           </Button>
         </footer>
       </Card>

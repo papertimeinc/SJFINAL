@@ -19,6 +19,41 @@ import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase
 export type LeadStatus = 'Won' | 'Lost' | 'Pending';
 export type StaffRole = 'admin' | 'cashier' | 'salesman';
 
+export type CategoryType = 'system' | 'custom';
+export type RateSource = 'gold' | 'silver' | 'custom';
+
+export type Category = {
+  id: string;
+  name: string;
+  type: CategoryType;
+  rateSource: RateSource;
+  customRate?: number;
+};
+
+export type Product = {
+  id: string;
+  categoryId: string;
+  purity?: string;
+  subcategory: string;
+  variantType: 'weight' | 'piece';
+  weight?: number;
+  price?: number;
+  gst: number;
+  hsn: string;
+  discount: {
+    type: 'flat' | 'percent';
+    value: number;
+  };
+  createdAt?: any;
+};
+
+export type Rates = {
+  gold: { [key: string]: number };
+  silver: { [key: string]: number };
+  lastUpdated: string;
+  updatedBy: string;
+};
+
 export type Lead = {
   id: string;
   leadNumber: string;
@@ -39,41 +74,6 @@ export type Lead = {
     other: string;
   };
   status: LeadStatus;
-  justification?: string;
-  justificationImages?: string[];
-};
-
-export type GstType = 'Local' | 'Interstate' | 'Union';
-export type ProductVariantType = 'piece' | 'weight' | 'custom';
-
-export type ProductVariant = {
-  id: string;
-  type: ProductVariantType;
-  price?: number;
-  metal?: 'gold' | 'silver';
-  purity?: string;
-  makingCharge?: number;
-  makingChargeType?: 'fixed' | 'percent';
-  gst: number;
-  hsn: string;
-  defaultDiscount1?: number;
-  defaultDiscount2?: number;
-};
-
-export type Product = {
-  id: string;
-  categoryId: string;
-  name: string;
-  isActive: boolean;
-  stock: number;
-  variants: ProductVariant[];
-  subcategory?: string;
-  notes?: string;
-};
-
-export type Category = {
-  id: string;
-  name: string;
 };
 
 export type CartItem = {
@@ -81,28 +81,17 @@ export type CartItem = {
   productId: string;
   name: string;
   category: string;
+  purity?: string;
+  subcategory: string;
   quantity: number;
   unit: 'grams' | 'pieces';
   baseRate: number;
-  discount1: number;
-  discount2: number;
-  valueAddition: number;
-  gstType: GstType;
+  discount: { type: 'flat' | 'percent'; value: number };
+  gst: number;
   hsnCode: string;
   subtotal: number;
-  cgst: number;
-  sgst: number;
-  igst: number;
-  utgst: number;
   total: number;
   roundOff: number;
-};
-
-export type Rates = {
-  gold: { k24: number; k22: number; k20: number; k18: number; k14: number; };
-  silver: { p999: number; p925: number; p900: number; };
-  lastUpdated: string;
-  updatedBy: string;
 };
 
 export type TransactionDraft = {
@@ -143,7 +132,7 @@ type AppContextType = {
   addLead: (lead: Omit<Lead, 'id' | 'leadNumber' | 'date' | 'time'>) => string;
   updateLeadStatus: (id: string, status: LeadStatus, updates?: Partial<Lead>) => void;
   categories: Category[];
-  addCategory: (name: string) => void;
+  addCategory: (cat: Omit<Category, 'id'>) => void;
   deleteCategory: (id: string) => void;
   products: Product[];
   addProduct: (product: Omit<Product, 'id'>) => string;
@@ -170,11 +159,9 @@ type AppContextType = {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-// Helper to remove undefined values before sending to Firestore
 const sanitizeForFirestore = (obj: any): any => {
-  if (Array.isArray(obj)) {
-    return obj.map(v => sanitizeForFirestore(v));
-  } else if (obj !== null && typeof obj === 'object' && !(obj instanceof Date)) {
+  if (Array.isArray(obj)) return obj.map(v => sanitizeForFirestore(v));
+  if (obj !== null && typeof obj === 'object' && !(obj instanceof Date)) {
     return Object.fromEntries(
       Object.entries(obj)
         .filter(([_, v]) => v !== undefined)
@@ -184,9 +171,17 @@ const sanitizeForFirestore = (obj: any): any => {
   return obj;
 };
 
+export const PURITY_MAP: { [key: string]: number } = {
+  '24K': 1.0,
+  '22K': 0.916,
+  '18K': 0.750,
+  '999': 0.999,
+  '925': 0.925,
+  '800': 0.800,
+};
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const db = useFirestore();
-
   const [cart, setCart] = useState<CartItem[]>([]);
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
   const [currentStaff, setStaffState] = useState<Staff | null>(null);
@@ -208,34 +203,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem('subhash_staff');
   }, []);
 
-  const leadsQuery = useMemoFirebase(() => 
-    db ? query(collection(db, 'leads'), orderBy('createdAt', 'desc')) : null, 
-  [db]);
+  const leadsQuery = useMemoFirebase(() => db ? query(collection(db, 'leads'), orderBy('createdAt', 'desc')) : null, [db]);
   const { data: leadsData } = useCollection(leadsQuery);
-  
-  const productsQuery = useMemoFirebase(() => 
-    db ? collection(db, 'products') : null, 
-  [db]);
+  const productsQuery = useMemoFirebase(() => db ? query(collection(db, 'products'), orderBy('createdAt', 'desc')) : null, [db]);
   const { data: productsData } = useCollection(productsQuery);
-
-  const categoriesQuery = useMemoFirebase(() => 
-    db ? collection(db, 'categories') : null, 
-  [db]);
+  const categoriesQuery = useMemoFirebase(() => db ? collection(db, 'categories') : null, [db]);
   const { data: categoriesData } = useCollection(categoriesQuery);
-
-  const txQuery = useMemoFirebase(() => 
-    db ? query(collection(db, 'transactions'), orderBy('createdAt', 'desc')) : null, 
-  [db]);
+  const txQuery = useMemoFirebase(() => db ? query(collection(db, 'transactions'), orderBy('createdAt', 'desc')) : null, [db]);
   const { data: transactionsData } = useCollection(txQuery);
-
-  const ratesRef = useMemoFirebase(() => 
-    db ? doc(db, 'daily_rates', 'current') : null, 
-  [db]);
+  const ratesRef = useMemoFirebase(() => db ? doc(db, 'daily_rates', 'current') : null, [db]);
   const { data: ratesData } = useDoc(ratesRef);
-
-  const staffQuery = useMemoFirebase(() => 
-    db ? collection(db, 'staff') : null, 
-  [db]);
+  const staffQuery = useMemoFirebase(() => db ? collection(db, 'staff') : null, [db]);
   const { data: staffData } = useCollection(staffQuery);
 
   const leads = useMemo(() => leadsData as Lead[] || [], [leadsData]);
@@ -245,11 +223,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const staffMembers = useMemo(() => staffData as Staff[] || [], [staffData]);
 
   const rates = useMemo(() => (ratesData as any) || {
-    gold: { k24: 7500, k22: 6875, k20: 6250, k18: 5625, k14: 4375 },
-    silver: { p999: 92, p925: 85, p900: 82 },
+    gold: { '24K': 7500, '22K': 6875, '18K': 5625 },
+    silver: { '999': 92, '925': 85, '800': 82 },
     lastUpdated: '',
     updatedBy: 'Admin'
   }, [ratesData]);
+
+  // Seed system categories if missing
+  useEffect(() => {
+    if (db && categoriesData && categoriesData.length === 0) {
+      const catsRef = collection(db, 'categories');
+      setDoc(doc(catsRef, 'gold'), { id: 'gold', name: 'Gold', type: 'system', rateSource: 'gold' });
+      setDoc(doc(catsRef, 'silver'), { id: 'silver', name: 'Silver', type: 'system', rateSource: 'silver' });
+    }
+  }, [db, categoriesData]);
 
   const addLead = useCallback((leadData: any) => {
     if (!db) return '';
@@ -272,11 +259,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateDoc(doc(db, 'leads', id), sanitizeForFirestore({ ...updates, status }));
   }, [db]);
 
-  const addCategory = useCallback((name: string) => {
+  const addCategory = useCallback((cat: any) => {
     if (!db) return;
     const catRef = collection(db, 'categories');
     const newDoc = doc(catRef);
-    setDoc(newDoc, { id: newDoc.id, name });
+    setDoc(newDoc, sanitizeForFirestore({ ...cat, id: newDoc.id }));
   }, [db]);
 
   const deleteCategory = useCallback((id: string) => {
@@ -291,8 +278,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDoc(newDoc, sanitizeForFirestore({ 
       ...prodData, 
       id: newDoc.id,
-      notes: prodData.notes || '',
-      subcategory: prodData.subcategory || ''
+      createdAt: serverTimestamp()
     }));
     return newDoc.id;
   }, [db]);
@@ -341,11 +327,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!db) return;
     const staffRef = collection(db, 'staff');
     const newDoc = doc(staffRef);
-    setDoc(newDoc, sanitizeForFirestore({
-      ...staffData,
-      id: newDoc.id,
-      createdAt: serverTimestamp()
-    }));
+    setDoc(newDoc, sanitizeForFirestore({ ...staffData, id: newDoc.id, createdAt: serverTimestamp() }));
   }, [db]);
 
   const deleteStaff = useCallback((id: string) => {

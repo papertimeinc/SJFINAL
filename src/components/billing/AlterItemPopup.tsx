@@ -6,12 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { useAppContext, CartItem, GstType } from '@/lib/store/app-context';
-import { Edit3, RotateCcw, Info } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { calculateJewelryItem } from '@/lib/jewelry-math';
+import { useAppContext, CartItem } from '@/lib/store/app-context';
+import { Edit3, Info } from 'lucide-react';
+import { calculateJewelryPrice } from '@/lib/jewelry-math';
 
 type Props = {
   item: CartItem | null;
@@ -25,185 +23,78 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
 
   if (!item) return null;
 
-  const calcs = useMemo(() => {
-    return calculateJewelryItem({
-      baseRate: item.baseRate,
-      quantity: item.quantity,
-      discount1: item.discount1,
-      discount2: item.discount2,
-      valueAddition: item.valueAddition,
-      roundOff: item.roundOff,
-      gstType: item.gstType
-    });
-  }, [item]);
-
   const updateFields = (updates: Partial<CartItem>) => {
     const nextItem = { ...item, ...updates };
-    const nextCalcs = calculateJewelryItem({
+    const nextCalcs = calculateJewelryPrice({
+      variantType: nextItem.unit === 'grams' ? 'weight' : 'piece',
       baseRate: nextItem.baseRate,
-      quantity: nextItem.quantity,
-      discount1: nextItem.discount1,
-      discount2: nextItem.discount2,
-      valueAddition: nextItem.valueAddition,
-      roundOff: nextItem.roundOff,
-      gstType: nextItem.gstType
+      weight: nextItem.unit === 'grams' ? nextItem.quantity : undefined,
+      price: nextItem.unit === 'pieces' ? nextItem.baseRate : undefined,
+      purity: nextItem.purity,
+      discount: nextItem.discount,
+      gst: nextItem.gst
     });
     
     const finalData: CartItem = {
       ...nextItem,
-      cgst: nextCalcs.cgst,
-      sgst: nextCalcs.sgst,
-      igst: nextCalcs.igst,
-      utgst: nextCalcs.utgst,
-      subtotal: nextCalcs.subAfterVA,
-      total: nextCalcs.finalTotal
+      subtotal: nextCalcs.afterDiscount + (nextItem.roundOff || 0),
+      total: nextCalcs.finalTotal + (nextItem.roundOff || 0)
     };
 
     setEditingItem(finalData);
     updateCartItem(item.id, finalData);
   };
 
-  const handleTotalOverride = (val: number) => {
-    const desiredNet = val / 1.03;
-    const base = item.baseRate * item.quantity;
-    const afterD1 = base * (1 - item.discount1 / 100);
-    const afterD2 = afterD1 * (1 - item.discount2 / 100);
-    const currentSubVA = afterD2 * (1 + item.valueAddition / 100);
-    updateFields({ roundOff: desiredNet - currentSubVA });
-  };
-
   return (
     <Dialog open={!!item} onOpenChange={onClose}>
-      <DialogContent className="max-w-md w-[95%] glass-card p-0 border-none h-[92vh] flex flex-col overflow-hidden rounded-t-[2.5rem]">
-        <DialogHeader className="p-6 pb-2 border-b border-white/10 shrink-0">
+      <DialogContent className="max-w-md w-[95%] glass-card p-0 border-none h-[80vh] flex flex-col overflow-hidden rounded-t-[2.5rem]">
+        <DialogHeader className="p-6 pb-2 border-b border-white/10">
           <DialogTitle className="flex items-center gap-2 text-sm uppercase font-black tracking-widest">
-            <Edit3 className="h-4 w-4 text-accent" /> Alter Calculations
+            <Edit3 className="h-4 w-4 text-accent" /> Alter Line Item
           </DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Market Rate (₹)</Label>
-              <Input
-                type="number"
-                value={item.baseRate || ''}
-                onChange={(e) => updateFields({ baseRate: parseFloat(e.target.value) || 0 })}
-                className="h-10 text-sm font-mono bg-secondary/20 border-none"
-              />
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Unit Rate (₹)</Label>
+              <Input type="number" value={item.baseRate || ''} onChange={(e) => updateFields({ baseRate: parseFloat(e.target.value) || 0 })} className="h-10 bg-secondary/20 border-none font-mono" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Weight/Qty</Label>
-              <Input
-                type="number"
-                value={item.quantity || ''}
-                onChange={(e) => updateFields({ quantity: parseFloat(e.target.value) || 0 })}
-                className="h-10 text-sm font-mono bg-secondary/20 border-none"
-              />
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Qty / Weight</Label>
+              <Input type="number" value={item.quantity || ''} onChange={(e) => updateFields({ quantity: parseFloat(e.target.value) || 0 })} className="h-10 bg-secondary/20 border-none font-mono" />
             </div>
           </div>
 
-          <Separator className="bg-white/5" />
-
-          <div className="space-y-3 bg-white/5 p-4 rounded-2xl">
-            <CalculationStep label="1. Base Value" val={calcs.baseValue} />
-            
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="space-y-1">
-                <Label className="text-[9px] uppercase font-bold text-muted-foreground">Discount 1 (%)</Label>
-                <Input type="number" value={item.discount1 || ''} onChange={(e) => updateFields({ discount1: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-black/20 border-none" />
-              </div>
-              <CalculationStep label="Amt" val={calcs.disc1Amount} sub label2="After D1" val2={calcs.afterD1} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="space-y-1">
-                <Label className="text-[9px] uppercase font-bold text-muted-foreground">Discount 2 (%)</Label>
-                <Input type="number" value={item.discount2 || ''} onChange={(e) => updateFields({ discount2: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-black/20 border-none" />
-              </div>
-              <CalculationStep label="Amt" val={calcs.disc2Amount} sub label2="After D2" val2={calcs.afterD2} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="space-y-1">
-                <Label className="text-[9px] uppercase font-bold text-accent">Making (%)</Label>
-                <Input type="number" value={item.valueAddition || ''} onChange={(e) => updateFields({ valueAddition: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-accent/10 border-none text-accent" />
-              </div>
-              <CalculationStep label="Amt" val={calcs.vaAmount} label2="Sub-VA" val2={calcs.subAfterVA} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="space-y-1">
-                <Label className="text-[9px] uppercase font-bold text-highlight">Round Off (₹)</Label>
-                <Input type="number" value={item.roundOff || ''} onChange={(e) => updateFields({ roundOff: parseFloat(e.target.value) || 0 })} className="h-9 text-xs bg-highlight/10 border-none text-highlight" />
-              </div>
-              <CalculationStep label="Net" val={calcs.netAfterRound} highlight />
+          <div className="p-4 bg-white/5 rounded-2xl space-y-3">
+            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Discount</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <Input type="number" value={item.discount.value || ''} onChange={(e) => updateFields({ discount: {...item.discount, value: parseFloat(e.target.value) || 0} })} className="bg-black/20 border-none" />
+              <div className="text-[10px] uppercase font-black text-accent flex items-center">{item.discount.type}</div>
             </div>
           </div>
 
-          <div className="space-y-3">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">GST Structure (Fixed 3%)</Label>
-            <RadioGroup 
-              value={item.gstType} 
-              onValueChange={(v) => updateFields({ gstType: v as GstType })}
-              className="grid grid-cols-3 gap-2"
-            >
-              {['Local', 'Interstate', 'Union'].map(t => (
-                <div key={t} className="flex items-center space-x-2 bg-secondary/20 p-2 rounded-xl border border-white/5">
-                  <RadioGroupItem value={t} id={t} className="text-accent" />
-                  <Label htmlFor={t} className="text-[9px] font-black uppercase">{t}</Label>
-                </div>
-              ))}
-            </RadioGroup>
+          <div className="space-y-1.5">
+            <Label className="text-[10px] uppercase font-bold text-highlight">Round Off (₹)</Label>
+            <Input type="number" value={item.roundOff || ''} onChange={(e) => updateFields({ roundOff: parseFloat(e.target.value) || 0 })} className="h-12 bg-highlight/10 border-none font-black text-lg text-highlight text-right" />
           </div>
 
-          <div className="bg-highlight/10 p-5 rounded-2xl border border-highlight/20 space-y-3">
-            <div className="flex justify-between items-center text-[10px]">
-              <span className="text-muted-foreground uppercase font-bold">Tax (3%)</span>
-              <span className="font-mono text-highlight">₹{Math.round(calcs.gstAmount).toLocaleString()}</span>
+          <div className="bg-accent/10 p-5 rounded-2xl border border-accent/20">
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-[10px] uppercase font-black text-muted-foreground">Line Total (GST {item.gst}%)</span>
+              <Info className="h-3 w-3 text-muted-foreground" />
             </div>
-            <Separator className="bg-highlight/10" />
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <Label className="text-[10px] uppercase font-black text-highlight flex items-center gap-1">
-                  Final Pay Over <Info className="h-3 w-3" />
-                </Label>
-                <span className="text-[10px] text-muted-foreground font-mono">₹{Math.round(calcs.finalTotal).toLocaleString()}</span>
-              </div>
-              <Input
-                type="number"
-                value={Math.round(item.total) || ''}
-                onChange={(e) => handleTotalOverride(parseFloat(e.target.value) || 0)}
-                className="h-12 text-2xl font-black text-highlight bg-black/20 border-none text-right"
-              />
+            <div className="text-3xl font-black text-white text-right tabular-nums">
+              ₹{Math.round(item.total).toLocaleString()}
             </div>
           </div>
         </div>
 
-        <footer className="p-6 border-t border-white/10 bg-card shrink-0 flex gap-3 safe-bottom">
-          <Button variant="outline" className="flex-1 font-bold h-12 uppercase tracking-widest text-xs" onClick={onClose}>Close</Button>
-          <Button className="flex-1 bg-highlight text-black font-black h-12 uppercase tracking-widest text-xs" onClick={onSave}>
-            Done
-          </Button>
+        <footer className="p-6 border-t border-white/10 flex gap-3 safe-bottom bg-card">
+          <Button variant="outline" className="flex-1 font-bold h-12" onClick={onClose}>CANCEL</Button>
+          <Button className="flex-1 bg-highlight text-black font-black h-12 uppercase tracking-widest text-xs" onClick={onSave}>DONE</Button>
         </footer>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function CalculationStep({ label, val, sub, label2, val2, highlight }: any) {
-  return (
-    <div className={cn("flex justify-between items-center px-1", highlight && "py-1.5 border-t border-white/10 mt-1")}>
-      <div className="flex flex-col">
-        <span className="text-[8px] uppercase font-black text-muted-foreground leading-none">{label}</span>
-        <span className={cn("text-xs font-mono", highlight ? "text-highlight font-black" : "font-bold text-white")}>₹{Math.round(val).toLocaleString()}</span>
-      </div>
-      {label2 && (
-        <div className="text-right flex flex-col">
-          <span className="text-[8px] uppercase font-black text-muted-foreground leading-none">{label2}</span>
-          <span className="text-xs font-black text-accent">₹{Math.round(val2).toLocaleString()}</span>
-        </div>
-      )}
-    </div>
   );
 }
