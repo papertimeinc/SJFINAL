@@ -96,7 +96,8 @@ export type CartItem = {
   discount1Type: 'flat' | 'percent';
   discount2: number;
   discount2Type: 'flat' | 'percent';
-  valueAddition: number; // Percentage
+  valueAddition: number;
+  valueAdditionType: 'flat' | 'percent';
   gstType: GstType;
   gst: number; // Total GST % (e.g. 3)
   hsnCode: string;
@@ -170,6 +171,7 @@ type AppContextType = {
   deleteStaff: (id: string) => void;
   logoutStaff: () => void;
   setCurrentStaff: (staff: Staff) => void;
+  isInitialized: boolean;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -200,12 +202,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
   const [currentStaff, setStaffState] = useState<Staff | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('subhash_staff');
     if (saved) {
       try { setStaffState(JSON.parse(saved)); } catch (e) {}
     }
+    setIsInitialized(true);
   }, []);
 
   const setCurrentStaff = useCallback((staff: Staff) => {
@@ -243,14 +247,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     lastUpdated: '',
     updatedBy: 'Admin'
   }, [ratesData]);
-
-  useEffect(() => {
-    if (db && categoriesData && categoriesData.length === 0) {
-      const catsRef = collection(db, 'categories');
-      setDoc(doc(catsRef, 'gold'), { id: 'gold', name: 'Gold', type: 'system', rateSource: 'gold' });
-      setDoc(doc(catsRef, 'silver'), { id: 'silver', name: 'Silver', type: 'system', rateSource: 'silver' });
-    }
-  }, [db, categoriesData]);
 
   const addLead = useCallback((leadData: any) => {
     if (!db) return '';
@@ -367,8 +363,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addStaff,
     deleteStaff,
     logoutStaff,
-    setCurrentStaff
-  }), [leads, categories, products, cart, transactions, rates, draft, currentStaff, staffMembers, addLead, updateLeadStatus, addCategory, deleteCategory, addProduct, updateProduct, deleteProduct, updateRates, completeSale, addStaff, deleteStaff, logoutStaff, setCurrentStaff]);
+    setCurrentStaff,
+    isInitialized
+  }), [leads, categories, products, cart, transactions, rates, draft, currentStaff, staffMembers, isInitialized, addLead, updateLeadStatus, addCategory, deleteCategory, addProduct, updateProduct, deleteProduct, updateRates, completeSale, addStaff, deleteStaff, logoutStaff, setCurrentStaff]);
 
   return (
     <AppContext.Provider value={contextValue}>

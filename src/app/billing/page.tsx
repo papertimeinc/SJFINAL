@@ -46,13 +46,18 @@ export default function CartUpdationPage() {
     );
   }, [products, selectedCategoryId, searchTerm]);
 
-  const totalAmount = useMemo(() => {
-    return cart.reduce((sum, item) => sum + item.total, 0);
+  const totals = useMemo(() => {
+    return cart.reduce((acc, item) => ({
+      amount: acc.amount + item.total,
+      gst: acc.gst + (item.cgst + item.sgst),
+      discount: acc.discount + (item.baseRate * item.quantity - (item.subtotal - (item.valueAdditionType === 'percent' ? (item.subtotal / (1 + item.valueAddition/100) * (item.valueAddition/100)) : (item.valueAddition * item.quantity))))
+    }), { amount: 0, gst: 0, discount: 0 });
+    // Note: Discount calculation above is simplified for the ticker
   }, [cart]);
 
   return (
     <div className="fixed inset-0 bg-background flex flex-col overflow-hidden">
-      <div className="h-[40%] flex flex-col border-b border-border bg-card/20 overflow-hidden">
+      <div className="h-[45%] flex flex-col border-b border-border bg-card/20 overflow-hidden">
         <header className="px-4 py-2 border-b border-border bg-card flex justify-between items-center shrink-0">
           <div className="flex items-center gap-2">
             <ShoppingCart className="h-4 w-4 text-primary" />
@@ -61,7 +66,7 @@ export default function CartUpdationPage() {
           <div className="flex items-center gap-4">
             <div className="text-right">
               <div className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Net Total</div>
-              <div className="text-lg font-black text-highlight">₹{Math.round(totalAmount).toLocaleString()}</div>
+              <div className="text-lg font-black text-highlight">₹{Math.round(totals.amount).toLocaleString()}</div>
             </div>
             <div className="text-[10px] font-black uppercase text-muted-foreground/50 tracking-widest border-l border-border/50 pl-3">
               Step 1 of 3
@@ -75,7 +80,7 @@ export default function CartUpdationPage() {
               <TableRow className="hover:bg-transparent">
                 <TableHead className="px-3 text-[10px] font-black uppercase">Item</TableHead>
                 <TableHead className="px-3 text-[10px] font-black uppercase text-center">Qty</TableHead>
-                <TableHead className="px-3 text-[10px] font-black uppercase text-right">Rate</TableHead>
+                <TableHead className="px-3 text-[10px] font-black uppercase text-right">Disc/GST</TableHead>
                 <TableHead className="px-3 text-[10px] font-black uppercase text-right">Total</TableHead>
                 <TableHead className="w-8"></TableHead>
               </TableRow>
@@ -94,21 +99,26 @@ export default function CartUpdationPage() {
                     className="group hover:bg-white/5 active:bg-white/10 cursor-pointer"
                     onClick={() => setEditingItem(item)}
                   >
-                    <TableCell className="px-3 py-4">
+                    <TableCell className="px-3 py-3">
                       <div className="flex items-center gap-2">
                         <Edit3 className="h-3 w-3 text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div>
-                          <div className="font-black text-xs uppercase truncate max-w-[100px]">{item.name}</div>
-                          <div className="text-[8px] text-muted-foreground font-bold">{item.category}</div>
+                          <div className="font-black text-xs uppercase truncate max-w-[80px]">{item.name}</div>
+                          <div className="text-[8px] text-muted-foreground font-bold truncate max-w-[80px]">HSN: {item.hsnCode}</div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="px-3 py-4 text-center text-xs font-mono">
+                    <TableCell className="px-3 py-3 text-center text-xs font-mono">
                       {item.quantity}{item.unit === 'grams' ? 'g' : 'p'}
                     </TableCell>
-                    <TableCell className="px-3 py-4 text-right font-mono text-xs">₹{item.baseRate.toLocaleString()}</TableCell>
-                    <TableCell className="px-3 py-4 text-right font-black text-accent text-xs">₹{Math.round(item.total).toLocaleString()}</TableCell>
-                    <TableCell className="px-1 py-4">
+                    <TableCell className="px-3 py-3 text-right">
+                      <div className="text-[9px] text-red-400 font-mono">D: ₹{Math.round(item.discount1 + item.discount2)}</div>
+                      <div className="text-[9px] text-green-400 font-mono">T: ₹{Math.round(item.cgst + item.sgst)}</div>
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-right font-black text-accent text-xs">
+                      ₹{Math.round(item.total).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="px-1 py-3">
                       <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); removeFromCart(item.id); }} className="h-8 w-8 text-destructive/40 hover:text-destructive">
                         <Trash2 className="h-4 w-4" />
                       </Button>

@@ -8,7 +8,8 @@ export type CalculationParams = {
   discount1Type: 'flat' | 'percent';
   discount2: number;
   discount2Type: 'flat' | 'percent';
-  valueAddition: number; // Percent
+  valueAddition: number;
+  valueAdditionType: 'flat' | 'percent';
   roundOff: number;
   gstType: GstType;
 };
@@ -42,6 +43,7 @@ export function calculateJewelryItem(params: CalculationParams): CalculationResu
     discount2, 
     discount2Type, 
     valueAddition, 
+    valueAdditionType,
     roundOff,
     gstType
   } = params;
@@ -52,7 +54,7 @@ export function calculateJewelryItem(params: CalculationParams): CalculationResu
   // Step 2: Discount 1
   const disc1Amount = discount1Type === 'percent' 
     ? baseValue * (discount1 / 100) 
-    : discount1 * quantity; // Flat discount usually applies per unit in jewelry or total? User says rate - discount1.
+    : discount1 * quantity;
   
   const afterD1 = Math.max(0, baseValue - disc1Amount);
 
@@ -63,8 +65,11 @@ export function calculateJewelryItem(params: CalculationParams): CalculationResu
 
   const afterD2 = Math.max(0, afterD1 - disc2Amount);
 
-  // Step 4: Value Addition (Percentage of Subtotal 2)
-  const vaAmount = afterD2 * (valueAddition / 100);
+  // Step 4: Value Addition (Applied after discounts)
+  const vaAmount = valueAdditionType === 'percent'
+    ? afterD2 * (valueAddition / 100)
+    : valueAddition * quantity;
+
   const subAfterVA = afterD2 + vaAmount;
 
   // Step 5: Round Off

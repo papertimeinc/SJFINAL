@@ -28,6 +28,28 @@ export default function InvoicePrintPage() {
     );
   }
 
+  const totalsSummary = useMemo(() => {
+    return tx.items.reduce((acc, item) => {
+      const res = calculateJewelryItem({
+        baseRate: item.baseRate,
+        quantity: item.quantity,
+        discount1: item.discount1,
+        discount1Type: item.discount1Type,
+        discount2: item.discount2,
+        discount2Type: item.discount2Type,
+        valueAddition: item.valueAddition,
+        valueAdditionType: item.valueAdditionType || 'percent',
+        roundOff: item.roundOff,
+        gstType: item.gstType
+      });
+      return {
+        taxable: acc.taxable + res.subAfterVA,
+        gst: acc.gst + res.gstAmount,
+        discount: acc.discount + res.disc1Amount + res.disc2Amount
+      };
+    }, { taxable: 0, gst: 0, discount: 0 });
+  }, [tx]);
+
   const handlePrint = () => {
     window.print();
   };
@@ -85,8 +107,11 @@ export default function InvoicePrintPage() {
                 baseRate: item.baseRate,
                 quantity: item.quantity,
                 discount1: item.discount1,
+                discount1Type: item.discount1Type,
                 discount2: item.discount2,
+                discount2Type: item.discount2Type,
                 valueAddition: item.valueAddition,
+                valueAdditionType: item.valueAdditionType || 'percent',
                 roundOff: item.roundOff,
                 gstType: item.gstType
               });
@@ -94,53 +119,40 @@ export default function InvoicePrintPage() {
               return (
                 <div key={index} className="space-y-1 border-b border-slate-100 pb-4">
                   <div className="flex justify-between items-start font-black text-xs uppercase mb-1">
-                    <span>{index + 1}. {item.name} ({item.category})</span>
+                    <span>{index + 1}. {item.name}</span>
                     <span>HSN: {item.hsnCode}</span>
                   </div>
 
                   <CalculationRow label="Base Rate" value={item.baseRate} unit={item.unit} qty={item.quantity} total={res.baseValue} />
                   
-                  {item.discount1 > 0 && (
-                    <>
-                      <CalculationRow label={`Discount 1 (${item.discount1}%)`} value={res.disc1Amount} negative />
-                      <CalculationRow label="Subtotal after Disc 1" value={res.afterD1} highlight />
-                    </>
+                  {res.disc1Amount > 0 && (
+                    <CalculationRow label={`Discount 1 (${item.discount1}${item.discount1Type === 'percent' ? '%' : ' Flat'})`} value={res.disc1Amount} negative />
                   )}
 
-                  {item.discount2 > 0 && (
-                    <>
-                      <CalculationRow label={`Discount 2 (${item.discount2}%)`} value={res.disc2Amount} negative />
-                      <CalculationRow label="Subtotal after Disc 2" value={res.afterD2} highlight />
-                    </>
+                  {res.disc2Amount > 0 && (
+                    <CalculationRow label={`Extra Discount (${item.discount2}${item.discount2Type === 'percent' ? '%' : ' Flat'})`} value={res.disc2Amount} negative />
                   )}
 
-                  {item.valueAddition > 0 && (
-                    <>
-                      <CalculationRow label={`Value Addition / Making (${item.valueAddition}%)`} value={res.vaAmount} />
-                      <CalculationRow label="Subtotal after VA" value={res.subAfterVA} highlight />
-                    </>
+                  {res.vaAmount > 0 && (
+                    <CalculationRow label={`Value Addition (${item.valueAddition}${item.valueAdditionType === 'percent' ? '%' : ' Fixed'})`} value={res.vaAmount} />
                   )}
 
                   {Math.abs(item.roundOff) > 0 && (
                     <CalculationRow label="Round Off" value={item.roundOff} negative={item.roundOff < 0} />
                   )}
 
-                  <CalculationRow label="Subtotal after Round Off" value={res.netAfterRound} highlight />
-
                   {/* GST Detail */}
                   <div className="flex justify-between items-center text-[9px] pt-1 italic text-slate-600">
-                    <span>GST (3%) Breakdown:</span>
+                    <span>Taxable: ₹{res.subAfterVA.toFixed(2)} | GST (3%):</span>
                     <span>
-                      {res.cgst > 0 && `CGST: ₹${res.cgst.toFixed(2)} `}
-                      {res.sgst > 0 && `SGST: ₹${res.sgst.toFixed(2)} `}
-                      {res.igst > 0 && `IGST: ₹${res.igst.toFixed(2)} `}
-                      {res.utgst > 0 && `UTGST: ₹${res.utgst.toFixed(2)}`}
+                      ₹{res.gstAmount.toFixed(2)}
+                      <span className="ml-1 opacity-60">({res.cgst.toFixed(2)} + {res.sgst.toFixed(2)})</span>
                     </span>
                   </div>
 
                   <div className="flex justify-between items-center pt-2 font-black text-sm">
                     <span className="uppercase text-[10px]">Item Total</span>
-                    <span>₹{item.total.toLocaleString()}</span>
+                    <span>₹{Math.round(item.total).toLocaleString()}</span>
                   </div>
                 </div>
               );
@@ -149,20 +161,20 @@ export default function InvoicePrintPage() {
 
           <div className="pt-4 border-t-2 border-double border-slate-200">
             <div className="w-full flex flex-col items-end space-y-1">
-              <div className="flex justify-between w-48 text-[10px] text-slate-500">
-                <span>Gross Amount</span>
-                <span>₹{(tx.totalAmount / 1.03).toLocaleString()}</span>
+              <div className="flex justify-between w-56 text-[10px] text-slate-500">
+                <span>Total Taxable Amount</span>
+                <span>₹{totalsSummary.taxable.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between w-48 text-[10px] text-slate-500">
-                <span>Taxable Amount</span>
-                <span>₹{(tx.totalAmount / 1.03).toLocaleString()}</span>
+              <div className="flex justify-between w-56 text-[10px] text-slate-500">
+                <span>Total Discounts Given</span>
+                <span className="text-red-600">-₹{totalsSummary.discount.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between w-48 text-[10px] font-bold">
-                <span>Total Tax (3%)</span>
-                <span>₹{(tx.totalAmount - (tx.totalAmount / 1.03)).toLocaleString()}</span>
+              <div className="flex justify-between w-56 text-[10px] font-bold">
+                <span>Total GST (3%)</span>
+                <span>₹{totalsSummary.gst.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between w-48 pt-2 border-t border-slate-200">
-                <span className="text-xs font-black uppercase">Net Payable</span>
+              <div className="flex justify-between w-56 pt-2 border-t border-slate-200">
+                <span className="text-xs font-black uppercase">Grand Total</span>
                 <span className="text-xl font-black text-primary">₹{tx.totalAmount.toLocaleString()}</span>
               </div>
             </div>

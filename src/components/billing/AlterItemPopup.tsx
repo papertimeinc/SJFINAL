@@ -23,7 +23,6 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
   const { updateCartItem, removeFromCart } = useAppContext();
   const [localItem, setLocalItem] = useState<CartItem | null>(null);
 
-  // Sync with prop when it opens
   useEffect(() => {
     if (item) setLocalItem(item);
   }, [item]);
@@ -38,6 +37,7 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
       discount2: localItem.discount2,
       discount2Type: localItem.discount2Type,
       valueAddition: localItem.valueAddition,
+      valueAdditionType: localItem.valueAdditionType || 'percent',
       roundOff: localItem.roundOff,
       gstType: localItem.gstType
     });
@@ -50,8 +50,6 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
   };
 
   const handleFinalTotalOverride = (val: number) => {
-    // Round Off = userFinalPrice - totalBeforeRound - gstAmount
-    // We back-calculate what round-off is needed to reach the desired final price
     const newRoundOff = val - results.subAfterVA - results.gstAmount;
     updateFields({ roundOff: newRoundOff });
   };
@@ -87,7 +85,6 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* Base Rate & Qty */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Unit Rate (₹)</Label>
@@ -136,8 +133,8 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
               placeholder="0.00"
             />
             <div className="flex justify-between text-[10px] font-bold text-muted-foreground italic">
-              <span>Subtotal 1:</span>
-              <span>₹{Math.round(results.afterD1).toLocaleString()}</span>
+              <span>Disc Amount:</span>
+              <span>₹{Math.round(results.disc1Amount).toLocaleString()}</span>
             </div>
           </div>
 
@@ -168,31 +165,45 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
               placeholder="0.00"
             />
             <div className="flex justify-between text-[10px] font-bold text-muted-foreground italic">
-              <span>Subtotal 2:</span>
-              <span>₹{Math.round(results.afterD2).toLocaleString()}</span>
+              <span>Extra Disc:</span>
+              <span>₹{Math.round(results.disc2Amount).toLocaleString()}</span>
             </div>
           </div>
 
           {/* Value Addition */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Value Addition (%)</Label>
-              <Input
-                type="number"
-                value={localItem.valueAddition || ''}
-                onChange={(e) => updateFields({ valueAddition: parseFloat(e.target.value) || 0 })}
-                className="h-10 bg-secondary/20 border-none font-mono text-sm"
-              />
+          <div className="bg-secondary/20 p-4 rounded-2xl space-y-3">
+            <div className="flex justify-between items-center">
+              <Label className="text-[10px] uppercase font-black text-muted-foreground">Making / Value Addition</Label>
+              <RadioGroup 
+                value={localItem.valueAdditionType || 'percent'} 
+                onValueChange={(v) => updateFields({ valueAdditionType: v as any })}
+                className="flex gap-2"
+              >
+                <div className="flex items-center space-x-1">
+                  <RadioGroupItem value="percent" id="vap" className="h-3 w-3" />
+                  <Label htmlFor="vap" className="text-[9px]">%</Label>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <RadioGroupItem value="flat" id="vaf" className="h-3 w-3" />
+                  <Label htmlFor="vaf" className="text-[9px]">₹</Label>
+                </div>
+              </RadioGroup>
             </div>
-            <div className="space-y-1.5 text-right">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">VA Amount</Label>
-              <div className="h-10 flex items-center justify-end font-mono text-sm text-accent">₹{Math.round(results.vaAmount).toLocaleString()}</div>
+            <Input
+              type="number"
+              value={localItem.valueAddition || ''}
+              onChange={(e) => updateFields({ valueAddition: parseFloat(e.target.value) || 0 })}
+              className="h-10 bg-black/20 border-none text-sm"
+              placeholder="0.00"
+            />
+            <div className="flex justify-between text-[10px] font-bold text-muted-foreground italic">
+              <span>VA Amount:</span>
+              <span>₹{Math.round(results.vaAmount).toLocaleString()}</span>
             </div>
           </div>
 
           <Separator className="bg-white/5" />
 
-          {/* Rounding and Final Payable */}
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -217,16 +228,12 @@ export function AlterItemPopup({ item, onClose, onSave, setEditingItem }: Props)
 
             <div className="bg-accent/10 p-5 rounded-2xl border border-accent/20">
               <div className="flex justify-between items-center mb-1">
-                <span className="text-[10px] uppercase font-black text-muted-foreground">Taxable Value</span>
-                <span className="text-[10px] font-black text-muted-foreground">₹{results.subAfterVA.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-[10px] uppercase font-black text-muted-foreground">GST (3%)</span>
+                <span className="text-[10px] uppercase font-black text-muted-foreground">Item GST (3%)</span>
                 <span className="text-[10px] font-black text-muted-foreground">₹{results.gstAmount.toLocaleString()}</span>
               </div>
               <Separator className="bg-accent/20 my-2" />
               <div className="flex justify-between items-center">
-                <span className="text-sm font-black uppercase text-accent">Net Total</span>
+                <span className="text-sm font-black uppercase text-accent">Item Total</span>
                 <div className="text-2xl font-black text-white tabular-nums">
                   ₹{Math.round(results.finalTotal).toLocaleString()}
                 </div>
