@@ -18,8 +18,16 @@ export function VariantSelectionPopup({ isOpen, onClose, product }: Props) {
 
   const handleSelect = (variant: ProductVariant) => {
     const cat = categories.find(c => c.id === product.categoryId);
-    const metalKey = cat?.rateSource as 'gold' | 'silver';
-    const baseRate = metalKey && product.purity ? rates[metalKey][product.purity] : (cat?.customRate || 0);
+    
+    // FETCH LIVE RATE BASED ON PURITY
+    let baseRate = 0;
+    if (cat?.rateSource === 'gold' && product.purity) {
+      baseRate = rates.gold[product.purity as keyof typeof rates.gold] || 0;
+    } else if (cat?.rateSource === 'silver' && product.purity) {
+      baseRate = rates.silver[product.purity as keyof typeof rates.silver] || 0;
+    } else {
+      baseRate = cat?.customRate || 0;
+    }
 
     // Initial calculation with 0 discounts and 0 VA
     const res = calculateJewelryItem({
@@ -72,14 +80,14 @@ export function VariantSelectionPopup({ isOpen, onClose, product }: Props) {
           <DialogTitle className="flex items-center gap-3">
             <div className="p-2 rounded-xl bg-accent/20 text-accent"><Gem className="h-5 w-5" /></div>
             <div>
-              <div className="text-xs font-black uppercase text-muted-foreground leading-none">Select Variant</div>
+              <div className="text-xs font-black uppercase text-muted-foreground leading-none">Select Weight/Piece</div>
               <div className="text-lg font-black uppercase tracking-tight">{product.subcategory} {product.purity || ''}</div>
             </div>
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">
-          <p className="text-[10px] uppercase font-black text-muted-foreground px-1">Available Options</p>
+          <p className="text-[10px] uppercase font-black text-muted-foreground px-1">Available Variants</p>
           <div className="grid grid-cols-1 gap-2">
             {product.variants.map((v) => (
               <Button
@@ -97,7 +105,7 @@ export function VariantSelectionPopup({ isOpen, onClose, product }: Props) {
                       {v.type === 'weight' ? `${v.weight}g` : `Fixed Piece`}
                     </span>
                     <div className="text-[8px] text-muted-foreground font-bold uppercase">
-                      {v.type === 'weight' ? 'Weight Based' : `Price: ₹${v.price}`}
+                      {v.type === 'weight' ? 'Live Weight Rate' : `Price: ₹${v.price}`}
                     </div>
                   </div>
                 </div>

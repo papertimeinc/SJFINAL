@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAppContext, Product, CartItem } from '@/lib/store/app-context';
+import { useAppContext, CartItem } from '@/lib/store/app-context';
 import { Plus, X, Save, Zap } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { calculateJewelryItem } from '@/lib/jewelry-math';
@@ -27,7 +27,17 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
   const [variantInputs, setVariantInputs] = useState(type === 'weight' ? '1.0' : '1000');
   const [hsn, setHsn] = useState('7113');
   const [gst, setGst] = useState('3');
-  const [purity, setPurity] = useState('22K');
+  const [purity, setPurity] = useState('');
+
+  const selectedCategory = useMemo(() => categories.find(c => c.id === categoryId), [categories, categoryId]);
+  const isMetal = selectedCategory?.rateSource === 'gold' || selectedCategory?.rateSource === 'silver';
+
+  // Set default purity when category changes
+  useEffect(() => {
+    if (selectedCategory?.rateSource === 'gold') setPurity('22K');
+    else if (selectedCategory?.rateSource === 'silver') setPurity('999');
+    else setPurity('');
+  }, [selectedCategory]);
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -35,26 +45,39 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       return;
     }
 
-    const val = parseFloat(variantInputs.split(',')[0].trim());
+    const val = parseFloat(variantInputs.trim());
     if (isNaN(val)) {
       toast({ variant: "destructive", title: "Error", description: "Invalid weight/price value." });
       return;
     }
 
-    const cat = categories.find(c => c.id === categoryId);
-    const metalKey = cat?.rateSource as 'gold' | 'silver';
-    const baseRate = (metalKey && purity) ? (rates[metalKey]?.[purity] || 0) : (cat?.customRate || 0);
+    if (isMetal && !purity) {
+      toast({ variant: "destructive", title: "Error", description: "Purity is required for Gold/Silver." });
+      return;
+    }
 
+    // 1. Calculate Base Rate from Daily Rates
+    let baseRate = 0;
+    if (selectedCategory?.rateSource === 'gold') {
+      baseRate = rates.gold[purity as keyof typeof rates.gold] || 0;
+    } else if (selectedCategory?.rateSource === 'silver') {
+      baseRate = rates.silver[purity as keyof typeof rates.silver] || 0;
+    } else {
+      baseRate = selectedCategory?.customRate || 0;
+    }
+
+    // 2. Register in Inventory
     const productId = addProduct({
       categoryId,
       subcategory: name,
-      variants: [{ id: 'q1', type, weight: type === 'weight' ? val : undefined, price: type === 'piece' ? val : undefined }],
+      variants: [{ id: Math.random().toString(36).substr(2, 9), type, weight: type === 'weight' ? val : undefined, price: type === 'piece' ? val : undefined }],
       gst: parseFloat(gst),
       hsn: hsn,
       discount: { type: 'percent', value: 0 },
-      purity: (metalKey) ? purity : undefined
+      purity: isMetal ? purity : undefined
     });
 
+    // 3. Initial Pricing Calculation
     const res = calculateJewelryItem({
       baseRate,
       quantity: type === 'weight' ? val : 1,
@@ -67,11 +90,12 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       gstType: 'Local'
     });
 
+    // 4. Create Cart Item
     const cartItem: CartItem = {
       id: Math.random().toString(36).substr(2, 9),
       productId,
       name: `${name} ${purity || ''}`.trim(),
-      category: cat?.name || 'Misc',
+      category: selectedCategory?.name || 'Misc',
       subcategory: name,
       quantity: type === 'weight' ? val : 1,
       unit: type === 'weight' ? 'grams' : 'pieces',
@@ -91,10 +115,10 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       utgst: 0,
       total: res.finalTotal,
       roundOff: 0,
-      purity: (metalKey) ? purity : undefined
+      purity: isMetal ? purity : undefined
     };
 
-    toast({ title: "Product Created", description: `${name} saved and added to cart.` });
+    toast({ title: "Product Created", description: `${name} added to Registry & Cart.` });
     onAddAndEdit(cartItem);
     onClose();
   };
@@ -114,11 +138,11 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
 
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           <div className="space-y-1.5">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Subcategory Name *</Label>
+            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Item Subcategory Name *</Label>
             <Input 
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Traditional Jhumka"
+              placeholder="e.g. Ring, Chain, Earrings"
               className="bg-secondary/20 border-none font-bold h-12"
             />
           </div>
@@ -135,29 +159,56 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
                 </SelectContent>
               </Select>
             </div>
+            {isMetal && (
+              <div className="space-y-1.5">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Purity Selection</Label>
+                <Select value={purity} onValueChange={setPurity}>
+                  <SelectTrigger className="bg-secondary/20 border-none h-10 text-xs">
+                    <SelectValue placeholder="Select Purity" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {selectedCategory?.rateSource === 'gold' ? (
+                      <>
+                        <SelectItem value="24K">24K (Pure)</SelectItem>
+                        <SelectItem value="22K">22K (Standard)</SelectItem>
+                        <SelectItem value="18K">18K (Ornament)</SelectItem>
+                      </>
+                    ) : (
+                      <>
+                        <SelectItem value="999">999 Fine</SelectItem>
+                        <SelectItem value="925">925 Sterling</SelectItem>
+                        <SelectItem value="800">800 Local</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Pricing Type</Label>
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Pricing Basis</Label>
               <Select value={type} onValueChange={(v: any) => setType(v)}>
                 <SelectTrigger className="bg-secondary/20 border-none h-10 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="weight">By Weight</SelectItem>
-                  <SelectItem value="piece">By Piece</SelectItem>
+                  <SelectItem value="weight">By Weight (Grams)</SelectItem>
+                  <SelectItem value="piece">By Fixed Piece</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-              {type === 'weight' ? 'Weight (grams)' : 'Fixed Price (₹)'}
-            </Label>
-            <Input 
-              value={variantInputs}
-              onChange={(e) => setVariantInputs(e.target.value)}
-              className="bg-secondary/20 border-none font-mono text-sm h-12"
-            />
+            <div className="space-y-1.5">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+                {type === 'weight' ? 'Weight (Grams)' : 'Fixed Price (₹)'}
+              </Label>
+              <Input 
+                value={variantInputs}
+                onChange={(e) => setVariantInputs(e.target.value)}
+                className="bg-secondary/20 border-none font-mono text-sm h-10"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -187,7 +238,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
             onClick={handleSave}
             className="flex-[2] bg-highlight text-black font-black hover:bg-highlight/90 text-[10px] uppercase tracking-widest shadow-lg shadow-highlight/20 h-12"
           >
-            <Save className="h-4 w-4 mr-2" /> SAVE & ADD
+            <Save className="h-4 w-4 mr-2" /> SAVE & ADD TO CART
           </Button>
         </footer>
       </DialogContent>
