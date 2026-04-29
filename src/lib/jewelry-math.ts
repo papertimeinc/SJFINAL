@@ -1,48 +1,108 @@
 
-import { PURITY_MAP } from "./store/app-context";
+import { GstType } from "./store/app-context";
+
+export type CalculationParams = {
+  baseRate: number;
+  quantity: number;
+  discount1: number;
+  discount1Type: 'flat' | 'percent';
+  discount2: number;
+  discount2Type: 'flat' | 'percent';
+  valueAddition: number; // Percent
+  roundOff: number;
+  gstType: GstType;
+};
 
 export type CalculationResult = {
   baseValue: number;
-  discountAmount: number;
-  afterDiscount: number;
+  disc1Amount: number;
+  afterD1: number;
+  disc2Amount: number;
+  afterD2: number;
+  vaAmount: number;
+  subAfterVA: number;
+  netAfterRound: number;
   gstAmount: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  utgst: number;
   finalTotal: number;
 };
 
 /**
- * Rebuilt Jewelry Calculation Logic
+ * Advanced Jewellery Sequential Pricing Logic
  */
-export function calculateJewelryPrice(params: {
-  variantType: 'weight' | 'piece';
-  baseRate?: number;
-  weight?: number;
-  price?: number;
-  purity?: string;
-  discount: { type: 'flat' | 'percent'; value: number };
-  gst: number;
-}): CalculationResult {
-  let baseValue = 0;
+export function calculateJewelryItem(params: CalculationParams): CalculationResult {
+  const { 
+    baseRate, 
+    quantity, 
+    discount1, 
+    discount1Type, 
+    discount2, 
+    discount2Type, 
+    valueAddition, 
+    roundOff,
+    gstType
+  } = params;
 
-  if (params.variantType === 'weight') {
-    const purityFactor = params.purity ? (PURITY_MAP[params.purity] || 1.0) : 1.0;
-    baseValue = (params.weight || 0) * (params.baseRate || 0) * purityFactor;
+  // Step 1: Base Value
+  const baseValue = baseRate * quantity;
+
+  // Step 2: Discount 1
+  const disc1Amount = discount1Type === 'percent' 
+    ? baseValue * (discount1 / 100) 
+    : discount1 * quantity; // Flat discount usually applies per unit in jewelry or total? User says rate - discount1.
+  
+  const afterD1 = Math.max(0, baseValue - disc1Amount);
+
+  // Step 3: Discount 2 (Sequential)
+  const disc2Amount = discount2Type === 'percent'
+    ? afterD1 * (discount2 / 100)
+    : discount2 * quantity;
+
+  const afterD2 = Math.max(0, afterD1 - disc2Amount);
+
+  // Step 4: Value Addition (Percentage of Subtotal 2)
+  const vaAmount = afterD2 * (valueAddition / 100);
+  const subAfterVA = afterD2 + vaAmount;
+
+  // Step 5: Round Off
+  const netAfterRound = subAfterVA + roundOff;
+
+  // Step 6: GST (ALWAYS calculated on subAfterVA, NOT on netAfterRound)
+  // GST Split fixed at 3% for Subhash Jewellers
+  const gstAmount = subAfterVA * 0.03;
+  
+  let cgst = 0, sgst = 0, igst = 0, utgst = 0;
+  
+  if (gstType === 'Local') {
+    cgst = gstAmount / 2;
+    sgst = gstAmount / 2;
+  } else if (gstType === 'Interstate') {
+    igst = gstAmount;
   } else {
-    baseValue = params.price || 0;
+    cgst = gstAmount / 2;
+    utgst = gstAmount / 2;
   }
 
-  const discountAmount = params.discount.type === 'percent' 
-    ? baseValue * (params.discount.value / 100) 
-    : params.discount.value;
-  
-  const afterDiscount = Math.max(0, baseValue - discountAmount);
-  const gstAmount = afterDiscount * (params.gst / 100);
-  const finalTotal = afterDiscount + gstAmount;
+  // Final Total
+  const finalTotal = netAfterRound + gstAmount;
 
   return {
     baseValue,
-    discountAmount,
-    afterDiscount,
+    disc1Amount,
+    afterD1,
+    disc2Amount,
+    afterD2,
+    vaAmount,
+    subAfterVA,
+    netAfterRound,
     gstAmount,
+    cgst,
+    sgst,
+    igst,
+    utgst,
     finalTotal
   };
 }

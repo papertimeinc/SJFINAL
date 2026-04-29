@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { useAppContext, Product, CartItem, ProductVariant } from '@/lib/store/app-context';
 import { Gem, ChevronRight, Weight, Package } from 'lucide-react';
-import { calculateJewelryPrice } from '@/lib/jewelry-math';
+import { calculateJewelryItem } from '@/lib/jewelry-math';
 
 type Props = {
   isOpen: boolean;
@@ -21,14 +21,17 @@ export function VariantSelectionPopup({ isOpen, onClose, product }: Props) {
     const metalKey = cat?.rateSource as 'gold' | 'silver';
     const baseRate = metalKey && product.purity ? rates[metalKey][product.purity] : (cat?.customRate || 0);
 
-    const calc = calculateJewelryPrice({
-      variantType: variant.type,
+    // Initial calculation with 0 discounts and 0 VA
+    const res = calculateJewelryItem({
       baseRate,
-      weight: variant.weight,
-      price: variant.price,
-      purity: product.purity,
-      discount: product.discount,
-      gst: product.gst
+      quantity: variant.type === 'weight' ? (variant.weight || 1) : 1,
+      discount1: 0,
+      discount1Type: 'percent',
+      discount2: 0,
+      discount2Type: 'percent',
+      valueAddition: 0,
+      roundOff: 0,
+      gstType: 'Local'
     });
 
     const item: CartItem = {
@@ -38,14 +41,23 @@ export function VariantSelectionPopup({ isOpen, onClose, product }: Props) {
       category: cat?.name || 'Misc',
       subcategory: product.subcategory,
       purity: product.purity,
-      quantity: 1,
+      quantity: variant.type === 'weight' ? (variant.weight || 1) : 1,
       unit: variant.type === 'weight' ? 'grams' : 'pieces',
       baseRate,
-      discount: product.discount,
-      gst: product.gst,
+      discount1: 0,
+      discount1Type: 'percent',
+      discount2: 0,
+      discount2Type: 'percent',
+      valueAddition: 0,
+      gstType: 'Local',
+      gst: 3,
       hsnCode: product.hsn,
-      subtotal: calc.afterDiscount,
-      total: calc.finalTotal,
+      subtotal: res.subAfterVA,
+      cgst: res.cgst,
+      sgst: res.sgst,
+      igst: 0,
+      utgst: 0,
+      total: res.finalTotal,
       roundOff: 0
     };
 

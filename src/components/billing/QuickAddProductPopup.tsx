@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -9,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAppContext, Product, CartItem } from '@/lib/store/app-context';
 import { Plus, X, Save, Zap } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { calculateJewelryPrice } from '@/lib/jewelry-math';
+import { calculateJewelryItem } from '@/lib/jewelry-math';
 
 type Props = {
   isOpen: boolean;
@@ -44,30 +45,26 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
     const metalKey = cat?.rateSource as 'gold' | 'silver';
     const baseRate = (metalKey && purity) ? (rates[metalKey]?.[purity] || 0) : (cat?.customRate || 0);
 
-    const discountObj = { type: 'percent' as const, value: 0 };
-    const gstNum = parseFloat(gst);
-
-    const calc = calculateJewelryPrice({
-      variantType: type,
-      baseRate,
-      weight: type === 'weight' ? val : undefined,
-      price: type === 'piece' ? val : undefined,
-      purity: (metalKey) ? purity : undefined,
-      discount: discountObj,
-      gst: gstNum
-    });
-
-    // Register product in DB
     const productId = addProduct({
       categoryId,
       subcategory: name,
-      variantType: type,
-      weight: type === 'weight' ? val : undefined,
-      price: type === 'piece' ? val : undefined,
-      gst: gstNum,
+      variants: [{ id: 'q1', type, weight: type === 'weight' ? val : undefined, price: type === 'piece' ? val : undefined }],
+      gst: parseFloat(gst),
       hsn: hsn,
-      discount: discountObj,
+      discount: { type: 'percent', value: 0 },
       purity: (metalKey) ? purity : undefined
+    });
+
+    const res = calculateJewelryItem({
+      baseRate,
+      quantity: type === 'weight' ? val : 1,
+      discount1: 0,
+      discount1Type: 'percent',
+      discount2: 0,
+      discount2Type: 'percent',
+      valueAddition: 0,
+      roundOff: 0,
+      gstType: 'Local'
     });
 
     const cartItem: CartItem = {
@@ -76,14 +73,23 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       name: `${name} ${purity || ''}`.trim(),
       category: cat?.name || 'Misc',
       subcategory: name,
-      quantity: 1,
+      quantity: type === 'weight' ? val : 1,
       unit: type === 'weight' ? 'grams' : 'pieces',
       baseRate,
-      discount: discountObj,
-      gst: gstNum,
+      discount1: 0,
+      discount1Type: 'percent',
+      discount2: 0,
+      discount2Type: 'percent',
+      valueAddition: 0,
+      gstType: 'Local',
+      gst: parseFloat(gst),
       hsnCode: hsn,
-      subtotal: calc.afterDiscount,
-      total: calc.finalTotal,
+      subtotal: res.subAfterVA,
+      cgst: res.cgst,
+      sgst: res.sgst,
+      igst: 0,
+      utgst: 0,
+      total: res.finalTotal,
       roundOff: 0,
       purity: (metalKey) ? purity : undefined
     };

@@ -21,6 +21,7 @@ export type StaffRole = 'admin' | 'cashier' | 'salesman';
 
 export type CategoryType = 'system' | 'custom';
 export type RateSource = 'gold' | 'silver' | 'custom';
+export type GstType = 'Local' | 'Interstate' | 'Union';
 
 export type Category = {
   id: string;
@@ -91,12 +92,21 @@ export type CartItem = {
   quantity: number;
   unit: 'grams' | 'pieces';
   baseRate: number;
-  discount: { type: 'flat' | 'percent'; value: number };
-  gst: number;
+  discount1: number;
+  discount1Type: 'flat' | 'percent';
+  discount2: number;
+  discount2Type: 'flat' | 'percent';
+  valueAddition: number; // Percentage
+  gstType: GstType;
+  gst: number; // Total GST % (e.g. 3)
   hsnCode: string;
-  subtotal: number;
-  total: number;
+  subtotal: number; // This is subtotal after VA and before roundoff/GST
+  total: number; // Final payable
   roundOff: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  utgst: number;
 };
 
 export type TransactionDraft = {
@@ -234,7 +244,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updatedBy: 'Admin'
   }, [ratesData]);
 
-  // Seed system categories if missing
   useEffect(() => {
     if (db && categoriesData && categoriesData.length === 0) {
       const catsRef = collection(db, 'categories');

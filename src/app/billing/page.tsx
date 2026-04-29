@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Trash2, ChevronLeft, ChevronRight, Package, ShoppingCart, Plus, Search, Eraser } from 'lucide-react';
 import { VariantSelectionPopup } from '@/components/billing/VariantSelectionPopup';
-import { AlterItemPopup } from '@/components/billing/AlterItemPopup';
 import { QuickAddProductPopup } from '@/components/billing/QuickAddProductPopup';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -21,10 +20,8 @@ export default function CartUpdationPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isVariantPopupOpen, setIsVariantPopupOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<CartItem | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Ensure a category is selected once categories load
   useEffect(() => {
     if (categories.length > 0 && !selectedCategoryId) {
       setSelectedCategoryId(categories[0].id);
@@ -38,7 +35,6 @@ export default function CartUpdationPage() {
 
   const handleQuickAddComplete = useCallback((item: CartItem) => {
     addToCart(item);
-    setEditingItem(item);
   }, [addToCart]);
 
   const filteredProducts = useMemo(() => {
@@ -54,7 +50,6 @@ export default function CartUpdationPage() {
 
   return (
     <div className="fixed inset-0 bg-background flex flex-col overflow-hidden">
-      {/* Top: Cart Section (Fixed 40%) */}
       <div className="h-[40%] flex flex-col border-b border-border bg-card/20 overflow-hidden">
         <header className="px-4 py-2 border-b border-border bg-card flex justify-between items-center shrink-0">
           <div className="flex items-center gap-2">
@@ -95,7 +90,6 @@ export default function CartUpdationPage() {
                   <TableRow 
                     key={item.id} 
                     className="group hover:bg-white/5 active:bg-white/10 cursor-pointer"
-                    onClick={() => setEditingItem(item)}
                   >
                     <TableCell className="px-3 py-4">
                       <div className="font-black text-xs uppercase truncate max-w-[100px]">{item.name}</div>
@@ -106,7 +100,7 @@ export default function CartUpdationPage() {
                     </TableCell>
                     <TableCell className="px-3 py-4 text-right font-mono text-xs">₹{item.baseRate.toLocaleString()}</TableCell>
                     <TableCell className="px-3 py-4 text-right font-black text-accent text-xs">₹{Math.round(item.total).toLocaleString()}</TableCell>
-                    <TableCell className="px-1 py-4" onClick={(e) => e.stopPropagation()}>
+                    <TableCell className="px-1 py-4">
                       <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id)} className="h-8 w-8 text-destructive/40 hover:text-destructive">
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -119,7 +113,6 @@ export default function CartUpdationPage() {
         </div>
       </div>
 
-      {/* Middle: Actions Bar (Fixed 56px) */}
       <div className="h-14 bg-zinc-900 border-b border-border flex items-center px-2 gap-2 overflow-x-auto no-scrollbar shrink-0">
         <Button variant="outline" size="sm" onClick={() => clearCart()} className="h-9 px-3 gap-1.5 text-[10px] font-black border-red-500/20 text-red-400">
           <Eraser className="h-3.5 w-3.5" /> CLEAR
@@ -143,9 +136,7 @@ export default function CartUpdationPage() {
         </div>
       </div>
 
-      {/* Bottom: Inventory Selection (Remaining %) */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left: Categories */}
         <div className="w-[30%] border-r border-border bg-zinc-900/50 flex flex-col overflow-y-auto no-scrollbar">
           {categories.map((cat) => (
             <button
@@ -163,7 +154,6 @@ export default function CartUpdationPage() {
           ))}
         </div>
 
-        {/* Right: Products Grid */}
         <div className="flex-1 p-2 grid grid-cols-2 gap-2 overflow-y-auto content-start bg-background/50">
           {filteredProducts.length === 0 ? (
             <div className="col-span-2 text-center py-10 text-[10px] text-muted-foreground uppercase font-black italic">
@@ -190,17 +180,16 @@ export default function CartUpdationPage() {
         </div>
       </div>
 
-      {/* Footer Nav */}
       <footer className="h-20 bg-card border-t border-border flex items-center px-4 gap-3 z-50 shrink-0 safe-bottom">
         <Button variant="outline" className="flex-1 h-12 text-xs font-bold uppercase" onClick={() => router.push('/')}>
           <ChevronLeft className="mr-2 h-4 w-4" /> HOME
         </Button>
         <Button 
           className="flex-[2] h-12 bg-highlight text-black hover:bg-highlight/90 font-black text-xs uppercase shadow-lg shadow-highlight/20"
-          onClick={() => router.push('/billing/checkout')}
+          onClick={() => router.push('/billing/details')}
           disabled={cart.length === 0}
         >
-          STEP 2: PAYMENT <ChevronRight className="ml-2 h-4 w-4" />
+          STEP 2: DETAILS <ChevronRight className="ml-2 h-4 w-4" />
         </Button>
       </footer>
 
@@ -212,15 +201,6 @@ export default function CartUpdationPage() {
             setSelectedProduct(null);
           }}
           product={selectedProduct}
-        />
-      )}
-
-      {editingItem && (
-        <AlterItemPopup 
-          item={editingItem} 
-          onClose={() => setEditingItem(null)} 
-          onSave={() => setEditingItem(null)}
-          setEditingItem={(item) => setEditingItem(item)}
         />
       )}
 
