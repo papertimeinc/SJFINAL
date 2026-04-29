@@ -17,7 +17,8 @@ import {
   BookOpen,
   Contact,
   Trophy,
-  ShieldCheck
+  ShieldCheck,
+  UserCheck
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -127,22 +128,40 @@ export default function HomePage() {
           ))}
           
           {role === 'admin' && (
-            <Link href="/settings" className="block">
-              <Card className="glass-card border-none border-t border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group">
-                <CardContent className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 rounded-lg bg-primary/20 text-primary">
-                      <Settings className="h-5 w-5" />
+            <>
+              <Link href="/admin/staff" className="block">
+                <Card className="glass-card border-none bg-blue-500/5 hover:bg-blue-500/10 transition-colors cursor-pointer group">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400">
+                        <UserCheck className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-black uppercase tracking-tight text-blue-400">Staff Management</div>
+                        <div className="text-[10px] text-blue-400/70 font-medium">Manage Personnel & Entry Tokens</div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-sm font-black uppercase tracking-tight text-primary">Admin Panel</div>
-                      <div className="text-[10px] text-primary/70 font-medium">Inventory & Category Controls</div>
+                    <ChevronRight className="h-4 w-4 text-blue-400/30" />
+                  </CardContent>
+                </Card>
+              </Link>
+              <Link href="/settings" className="block">
+                <Card className="glass-card border-none border-t border-white/5 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer group">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="p-2 rounded-lg bg-primary/20 text-primary">
+                        <Settings className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-black uppercase tracking-tight text-primary">Inventory registry</div>
+                        <div className="text-[10px] text-primary/70 font-medium">Master Product & Category Controls</div>
+                      </div>
                     </div>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-primary/30" />
-                </CardContent>
-              </Card>
-            </Link>
+                    <ChevronRight className="h-4 w-4 text-primary/30" />
+                  </CardContent>
+                </Card>
+              </Link>
+            </>
           )}
         </div>
       </section>
