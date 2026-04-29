@@ -5,19 +5,21 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useAppContext, Product, CartItem } from '@/lib/store/app-context';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trash2, ChevronLeft, ChevronRight, Package, ShoppingCart, Plus, Search, Eraser } from 'lucide-react';
+import { Trash2, ChevronLeft, ChevronRight, Package, ShoppingCart, Plus, Search, Eraser, Edit3 } from 'lucide-react';
 import { VariantSelectionPopup } from '@/components/billing/VariantSelectionPopup';
 import { QuickAddProductPopup } from '@/components/billing/QuickAddProductPopup';
+import { AlterItemPopup } from '@/components/billing/AlterItemPopup';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 
 export default function CartUpdationPage() {
   const router = useRouter();
-  const { cart, removeFromCart, categories, products, clearCart, addToCart } = useAppContext();
+  const { cart, removeFromCart, categories, products, clearCart, addToCart, updateCartItem } = useAppContext();
   
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [editingItem, setEditingItem] = useState<CartItem | null>(null);
   const [isVariantPopupOpen, setIsVariantPopupOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -90,10 +92,16 @@ export default function CartUpdationPage() {
                   <TableRow 
                     key={item.id} 
                     className="group hover:bg-white/5 active:bg-white/10 cursor-pointer"
+                    onClick={() => setEditingItem(item)}
                   >
                     <TableCell className="px-3 py-4">
-                      <div className="font-black text-xs uppercase truncate max-w-[100px]">{item.name}</div>
-                      <div className="text-[8px] text-muted-foreground font-bold">{item.category}</div>
+                      <div className="flex items-center gap-2">
+                        <Edit3 className="h-3 w-3 text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <div>
+                          <div className="font-black text-xs uppercase truncate max-w-[100px]">{item.name}</div>
+                          <div className="text-[8px] text-muted-foreground font-bold">{item.category}</div>
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="px-3 py-4 text-center text-xs font-mono">
                       {item.quantity}{item.unit === 'grams' ? 'g' : 'p'}
@@ -101,7 +109,7 @@ export default function CartUpdationPage() {
                     <TableCell className="px-3 py-4 text-right font-mono text-xs">₹{item.baseRate.toLocaleString()}</TableCell>
                     <TableCell className="px-3 py-4 text-right font-black text-accent text-xs">₹{Math.round(item.total).toLocaleString()}</TableCell>
                     <TableCell className="px-1 py-4">
-                      <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id)} className="h-8 w-8 text-destructive/40 hover:text-destructive">
+                      <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); removeFromCart(item.id); }} className="h-8 w-8 text-destructive/40 hover:text-destructive">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -186,10 +194,10 @@ export default function CartUpdationPage() {
         </Button>
         <Button 
           className="flex-[2] h-12 bg-highlight text-black hover:bg-highlight/90 font-black text-xs uppercase shadow-lg shadow-highlight/20"
-          onClick={() => router.push('/billing/details')}
+          onClick={() => router.push('/billing/checkout')}
           disabled={cart.length === 0}
         >
-          STEP 2: DETAILS <ChevronRight className="ml-2 h-4 w-4" />
+          STEP 2: CHECKOUT <ChevronRight className="ml-2 h-4 w-4" />
         </Button>
       </footer>
 
@@ -201,6 +209,15 @@ export default function CartUpdationPage() {
             setSelectedProduct(null);
           }}
           product={selectedProduct}
+        />
+      )}
+
+      {editingItem && (
+        <AlterItemPopup 
+          item={editingItem} 
+          onClose={() => setEditingItem(null)} 
+          onSave={() => setEditingItem(null)}
+          setEditingItem={setEditingItem}
         />
       )}
 

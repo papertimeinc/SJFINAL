@@ -90,7 +90,7 @@ export default function PaymentDetailsPage() {
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8">
             <ChevronLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-xl font-bold">Payment Details</h1>
+          <h1 className="text-xl font-bold">Checkout</h1>
         </div>
         <div className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
           Step 2 of 3
