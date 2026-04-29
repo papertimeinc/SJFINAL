@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -32,7 +31,6 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
   const selectedCategory = useMemo(() => categories.find(c => c.id === categoryId), [categories, categoryId]);
   const isMetal = selectedCategory?.rateSource === 'gold' || selectedCategory?.rateSource === 'silver';
 
-  // Set default purity when category changes
   useEffect(() => {
     if (selectedCategory?.rateSource === 'gold') setPurity('22K');
     else if (selectedCategory?.rateSource === 'silver') setPurity('999');
@@ -51,22 +49,25 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       return;
     }
 
-    if (isMetal && !purity) {
+    if (type === 'weight' && isMetal && !purity) {
       toast({ variant: "destructive", title: "Error", description: "Purity is required for Gold/Silver." });
       return;
     }
 
-    // 1. Calculate Base Rate from Daily Rates
     let baseRate = 0;
-    if (selectedCategory?.rateSource === 'gold') {
-      baseRate = rates.gold[purity as keyof typeof rates.gold] || 0;
-    } else if (selectedCategory?.rateSource === 'silver') {
-      baseRate = rates.silver[purity as keyof typeof rates.silver] || 0;
+    
+    if (type === 'piece') {
+      baseRate = val;
     } else {
-      baseRate = selectedCategory?.customRate || 0;
+      if (selectedCategory?.rateSource === 'gold') {
+        baseRate = rates.gold[purity as keyof typeof rates.gold] || 0;
+      } else if (selectedCategory?.rateSource === 'silver') {
+        baseRate = rates.silver[purity as keyof typeof rates.silver] || 0;
+      } else {
+        baseRate = selectedCategory?.customRate || 0;
+      }
     }
 
-    // 2. Register in Inventory
     const productId = addProduct({
       categoryId,
       subcategory: name,
@@ -74,10 +75,9 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       gst: parseFloat(gst),
       hsn: hsn,
       discount: { type: 'percent', value: 0 },
-      purity: isMetal ? purity : undefined
+      purity: (type === 'weight' && isMetal) ? purity : undefined
     });
 
-    // 3. Initial Pricing Calculation
     const res = calculateJewelryItem({
       baseRate,
       quantity: type === 'weight' ? val : 1,
@@ -90,11 +90,10 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       gstType: 'Local'
     });
 
-    // 4. Create Cart Item
     const cartItem: CartItem = {
       id: Math.random().toString(36).substr(2, 9),
       productId,
-      name: `${name} ${purity || ''}`.trim(),
+      name: `${name} ${(type === 'weight' && purity) ? purity : ''}`.trim(),
       category: selectedCategory?.name || 'Misc',
       subcategory: name,
       quantity: type === 'weight' ? val : 1,
@@ -115,7 +114,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
       utgst: 0,
       total: res.finalTotal,
       roundOff: 0,
-      purity: isMetal ? purity : undefined
+      purity: (type === 'weight' && isMetal) ? purity : undefined
     };
 
     toast({ title: "Product Created", description: `${name} added to Registry & Cart.` });
@@ -159,7 +158,7 @@ export function QuickAddProductPopup({ isOpen, onClose, onAddAndEdit }: Props) {
                 </SelectContent>
               </Select>
             </div>
-            {isMetal && (
+            {type === 'weight' && isMetal && (
               <div className="space-y-1.5">
                 <Label className="text-[10px] uppercase font-bold text-muted-foreground">Purity Selection</Label>
                 <Select value={purity} onValueChange={setPurity}>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -19,22 +18,25 @@ export function VariantSelectionPopup({ isOpen, onClose, product }: Props) {
   const handleSelect = (variant: ProductVariant) => {
     const cat = categories.find(c => c.id === product.categoryId);
     
-    // FETCH LIVE RATE BASED ON PURITY
     let baseRate = 0;
-    if (cat?.rateSource === 'gold' && product.purity) {
-      baseRate = rates.gold[product.purity as keyof typeof rates.gold] || 0;
-    } else if (cat?.rateSource === 'silver' && product.purity) {
-      baseRate = rates.silver[product.purity as keyof typeof rates.silver] || 0;
+
+    if (variant.type === 'piece') {
+      baseRate = variant.price || 0;
     } else {
-      baseRate = cat?.customRate || 0;
+      if (cat?.rateSource === 'gold' && product.purity) {
+        baseRate = rates.gold[product.purity as keyof typeof rates.gold] || 0;
+      } else if (cat?.rateSource === 'silver' && product.purity) {
+        baseRate = rates.silver[product.purity as keyof typeof rates.silver] || 0;
+      } else {
+        baseRate = cat?.customRate || 0;
+      }
     }
 
-    // Initial calculation with 0 discounts and 0 VA
     const res = calculateJewelryItem({
       baseRate,
       quantity: variant.type === 'weight' ? (variant.weight || 1) : 1,
-      discount1: 0,
-      discount1Type: 'percent',
+      discount1: product.discount?.type === 'percent' ? product.discount.value : 0,
+      discount1Type: product.discount?.type || 'percent',
       discount2: 0,
       discount2Type: 'percent',
       valueAddition: 0,
@@ -52,13 +54,13 @@ export function VariantSelectionPopup({ isOpen, onClose, product }: Props) {
       quantity: variant.type === 'weight' ? (variant.weight || 1) : 1,
       unit: variant.type === 'weight' ? 'grams' : 'pieces',
       baseRate,
-      discount1: 0,
-      discount1Type: 'percent',
+      discount1: product.discount?.type === 'percent' ? product.discount.value : 0,
+      discount1Type: product.discount?.type || 'percent',
       discount2: 0,
       discount2Type: 'percent',
       valueAddition: 0,
       gstType: 'Local',
-      gst: 3,
+      gst: product.gst || 3,
       hsnCode: product.hsn,
       subtotal: res.subAfterVA,
       cgst: res.cgst,
